@@ -13,90 +13,43 @@ import { Shield, Plus, Building2, MapPin, Mail, Edit, Trash2, LogOut } from 'luc
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-function WorkplaceCard({ workplace, onEdit, onDelete }) {
-  const emailList = workplace.supervisor_emails || [];
-  return (
-    <Card className="tactical-border hover:shadow-md transition-shadow" data-testid={`workplace-card-${workplace.workplace_id}`}>
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
-              <Building2 className="w-5 h-5 text-amber-600" />
-            </div>
-            <CardTitle className="font-heading text-lg uppercase tracking-tight">{workplace.name}</CardTitle>
-          </div>
-          <div className="flex gap-1">
-            <Button variant="ghost" size="icon" onClick={() => onEdit(workplace)} className="h-8 w-8 text-slate-500 hover:text-amber-600" data-testid={`edit-workplace-${workplace.workplace_id}`}>
-              <Edit className="w-4 h-4" />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={() => onDelete(workplace.workplace_id)} className="h-8 w-8 text-slate-500 hover:text-red-600" data-testid={`delete-workplace-${workplace.workplace_id}`}>
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <MapPin className="w-4 h-4 text-slate-400" />
-            <span>{workplace.location}</span>
-          </div>
-          <div className="flex items-start gap-2 text-sm text-slate-600">
-            <Mail className="w-4 h-4 text-slate-400 mt-0.5" />
-            <div className="flex flex-wrap gap-1">
-              {emailList.map((email, idx) => (
-                <span key={idx} className="bg-slate-100 px-2 py-0.5 rounded text-xs">{email}</span>
-              ))}
-            </div>
-          </div>
-          {workplace.description && (
-            <p className="text-sm text-slate-500 pt-2 border-t border-slate-100">{workplace.description}</p>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function WorkplacesPage() {
   const { user, logout, getAuthHeaders } = useAuth();
   const [workplaces, setWorkplaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingWorkplace, setEditingWorkplace] = useState(null);
-  const [formData, setFormData] = useState({ name: '', location: '', supervisor_emails: '', description: '' });
+  const [editingId, setEditingId] = useState(null);
+  const [name, setName] = useState('');
+  const [location, setLocation] = useState('');
+  const [emails, setEmails] = useState('');
+  const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const fetchWorkplaces = async () => {
-      try {
-        const response = await axios.get(`${API}/workplaces`, { headers: getAuthHeaders() });
-        setWorkplaces(response.data);
-      } catch (error) {
-        toast.error('Failed to load workplaces');
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchWorkplaces();
-  }, [getAuthHeaders]);
+  }, []);
 
-  const handleLogout = () => { logout(); toast.success('Logged out successfully'); };
-
-  const resetForm = () => {
-    setFormData({ name: '', location: '', supervisor_emails: '', description: '' });
-    setEditingWorkplace(null);
+  const fetchWorkplaces = async () => {
+    try {
+      const response = await axios.get(`${API}/workplaces`, { headers: getAuthHeaders() });
+      setWorkplaces(response.data);
+    } catch (error) {
+      toast.error('Failed to load workplaces');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const openEditDialog = (workplace) => {
-    setEditingWorkplace(workplace);
-    const emails = workplace.supervisor_emails || [];
-    setFormData({
-      name: workplace.name,
-      location: workplace.location,
-      supervisor_emails: emails.join(', '),
-      description: workplace.description || ''
-    });
+  const handleLogout = () => { logout(); toast.success('Logged out'); };
+
+  const resetForm = () => { setName(''); setLocation(''); setEmails(''); setDescription(''); setEditingId(null); };
+
+  const openEditDialog = (wp) => {
+    setEditingId(wp.workplace_id);
+    setName(wp.name);
+    setLocation(wp.location);
+    setEmails((wp.supervisor_emails || []).join(', '));
+    setDescription(wp.description || '');
     setIsDialogOpen(true);
   };
 
@@ -104,45 +57,43 @@ export default function WorkplacesPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim()) { toast.error('Workplace name is required'); return; }
-    if (!formData.location.trim()) { toast.error('Location is required'); return; }
-    if (!formData.supervisor_emails.trim()) { toast.error('At least one supervisor email is required'); return; }
+    if (!name.trim()) { toast.error('Name required'); return; }
+    if (!location.trim()) { toast.error('Location required'); return; }
+    if (!emails.trim()) { toast.error('Supervisor email required'); return; }
 
-    const emails = formData.supervisor_emails.split(',').map(e => e.trim()).filter(e => e);
+    const emailList = emails.split(',').map(e => e.trim()).filter(e => e);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const invalidEmails = emails.filter(e => !emailRegex.test(e));
-    if (invalidEmails.length > 0) { toast.error(`Invalid email(s): ${invalidEmails.join(', ')}`); return; }
+    const invalidEmails = emailList.filter(e => !emailRegex.test(e));
+    if (invalidEmails.length > 0) { toast.error(`Invalid: ${invalidEmails.join(', ')}`); return; }
 
     setSubmitting(true);
     try {
-      const payload = { name: formData.name, location: formData.location, supervisor_emails: emails, description: formData.description };
-      if (editingWorkplace) {
-        await axios.put(`${API}/workplaces/${editingWorkplace.workplace_id}`, payload, { headers: getAuthHeaders() });
-        toast.success('Workplace updated successfully');
+      const payload = { name, location, supervisor_emails: emailList, description };
+      if (editingId) {
+        await axios.put(`${API}/workplaces/${editingId}`, payload, { headers: getAuthHeaders() });
+        toast.success('Updated');
       } else {
         await axios.post(`${API}/workplaces`, payload, { headers: getAuthHeaders() });
-        toast.success('Workplace created successfully');
+        toast.success('Created');
       }
       setIsDialogOpen(false);
       resetForm();
-      const response = await axios.get(`${API}/workplaces`, { headers: getAuthHeaders() });
-      setWorkplaces(response.data);
+      fetchWorkplaces();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to save workplace');
+      toast.error(error.response?.data?.detail || 'Failed');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDelete = async (workplaceId) => {
-    if (!window.confirm('Are you sure you want to delete this workplace?')) return;
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this workplace?')) return;
     try {
-      await axios.delete(`${API}/workplaces/${workplaceId}`, { headers: getAuthHeaders() });
-      toast.success('Workplace deleted');
-      const response = await axios.get(`${API}/workplaces`, { headers: getAuthHeaders() });
-      setWorkplaces(response.data);
+      await axios.delete(`${API}/workplaces/${id}`, { headers: getAuthHeaders() });
+      toast.success('Deleted');
+      fetchWorkplaces();
     } catch (error) {
-      toast.error('Failed to delete workplace');
+      toast.error('Failed to delete');
     }
   };
 
@@ -166,15 +117,15 @@ export default function WorkplacesPage() {
               <span className="font-heading text-xl font-bold tracking-tight">TITAN SAFETY</span>
             </Link>
             <nav className="hidden md:flex items-center gap-6">
-              <Link to="/dashboard" className="text-slate-300 hover:text-amber-500 transition-colors" data-testid="nav-dashboard">Dashboard</Link>
-              <Link to="/workplaces" className="text-white font-medium hover:text-amber-500 transition-colors" data-testid="nav-workplaces">Workplaces</Link>
+              <Link to="/dashboard" className="text-slate-300 hover:text-amber-500" data-testid="nav-dashboard">Dashboard</Link>
+              <Link to="/workplaces" className="text-white font-medium" data-testid="nav-workplaces">Workplaces</Link>
             </nav>
             <div className="flex items-center gap-4">
               <div className="hidden sm:block text-right">
                 <p className="text-sm font-medium">{user?.full_name}</p>
                 <p className="text-xs text-slate-400">{user?.email}</p>
               </div>
-              <Button variant="ghost" size="icon" onClick={handleLogout} className="text-slate-300 hover:text-white hover:bg-slate-800" data-testid="logout-button">
+              <Button variant="ghost" size="icon" onClick={handleLogout} className="text-slate-300 hover:text-white" data-testid="logout-button">
                 <LogOut className="w-5 h-5" />
               </Button>
             </div>
@@ -186,7 +137,7 @@ export default function WorkplacesPage() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="font-heading text-4xl font-bold text-slate-900 uppercase tracking-tight" data-testid="workplaces-title">Workplaces</h1>
-            <p className="text-slate-600 mt-1">Manage your work sites and supervisor notifications</p>
+            <p className="text-slate-600 mt-1">Manage work sites and supervisor notifications</p>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
@@ -196,31 +147,29 @@ export default function WorkplacesPage() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
-                <DialogTitle className="font-heading text-2xl uppercase tracking-tight">
-                  {editingWorkplace ? 'Edit Workplace' : 'Add New Workplace'}
-                </DialogTitle>
+                <DialogTitle className="font-heading text-2xl uppercase">{editingId ? 'Edit' : 'Add'} Workplace</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                 <div>
                   <Label className="label-field">Workplace Name</Label>
-                  <Input placeholder="e.g., Gold Mine Site A" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="input-field" data-testid="workplace-name-input" />
+                  <Input placeholder="e.g., Gold Mine Site A" value={name} onChange={(e) => setName(e.target.value)} className="input-field" data-testid="workplace-name-input" />
                 </div>
                 <div>
                   <Label className="label-field">Location</Label>
-                  <Input placeholder="e.g., Kalgoorlie, Western Australia" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} className="input-field" data-testid="workplace-location-input" />
+                  <Input placeholder="e.g., Kalgoorlie, WA" value={location} onChange={(e) => setLocation(e.target.value)} className="input-field" data-testid="workplace-location-input" />
                 </div>
                 <div>
                   <Label className="label-field">Supervisor Emails</Label>
-                  <Textarea placeholder="Enter supervisor emails separated by commas" value={formData.supervisor_emails} onChange={(e) => setFormData({ ...formData, supervisor_emails: e.target.value })} className="input-field min-h-[100px]" data-testid="workplace-emails-input" />
-                  <p className="text-xs text-slate-500 mt-1">Take 5 reports will be automatically emailed to these addresses</p>
+                  <Textarea placeholder="Comma separated emails" value={emails} onChange={(e) => setEmails(e.target.value)} className="input-field min-h-[80px]" data-testid="workplace-emails-input" />
+                  <p className="text-xs text-slate-500 mt-1">Take 5s will be emailed to these addresses</p>
                 </div>
                 <div>
                   <Label className="label-field">Description (Optional)</Label>
-                  <Textarea placeholder="Brief description of the workplace..." value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="input-field" data-testid="workplace-description-input" />
+                  <Input placeholder="Brief description..." value={description} onChange={(e) => setDescription(e.target.value)} className="input-field" data-testid="workplace-description-input" />
                 </div>
                 <div className="flex justify-end gap-3 pt-4">
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} data-testid="cancel-workplace-button">Cancel</Button>
-                  <Button type="submit" className="btn-primary" disabled={submitting} data-testid="save-workplace-button">{submitting ? 'Saving...' : editingWorkplace ? 'Update' : 'Create'}</Button>
+                  <Button type="submit" className="btn-primary" disabled={submitting} data-testid="save-workplace-button">{submitting ? 'Saving...' : 'Save'}</Button>
                 </div>
               </form>
             </DialogContent>
@@ -231,17 +180,50 @@ export default function WorkplacesPage() {
           <Card className="border-slate-200">
             <CardContent className="py-12 text-center">
               <Building2 className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-              <h3 className="font-heading text-xl font-bold text-slate-900 uppercase mb-2">No Workplaces Yet</h3>
+              <h3 className="font-heading text-xl font-bold text-slate-900 uppercase mb-2">No Workplaces</h3>
               <p className="text-slate-600 mb-6">Add your first workplace to start creating Take 5s</p>
               <Button onClick={openCreateDialog} className="btn-primary gap-2" data-testid="empty-state-add-workplace">
-                <Plus className="w-5 h-5" />Add Your First Workplace
+                <Plus className="w-5 h-5" />Add Workplace
               </Button>
             </CardContent>
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {workplaces.map((workplace) => (
-              <WorkplaceCard key={workplace.workplace_id} workplace={workplace} onEdit={openEditDialog} onDelete={handleDelete} />
+            {workplaces.map((wp) => (
+              <Card key={wp.workplace_id} className="tactical-border hover:shadow-md transition-shadow" data-testid={`workplace-card-${wp.workplace_id}`}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                        <Building2 className="w-5 h-5 text-amber-600" />
+                      </div>
+                      <CardTitle className="font-heading text-lg uppercase">{wp.name}</CardTitle>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEditDialog(wp)} className="h-8 w-8 text-slate-500 hover:text-amber-600" data-testid={`edit-workplace-${wp.workplace_id}`}>
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(wp.workplace_id)} className="h-8 w-8 text-slate-500 hover:text-red-600" data-testid={`delete-workplace-${wp.workplace_id}`}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <p className="flex items-center gap-2 text-sm text-slate-600"><MapPin className="w-4 h-4 text-slate-400" />{wp.location}</p>
+                    <div className="flex items-start gap-2 text-sm text-slate-600">
+                      <Mail className="w-4 h-4 text-slate-400 mt-0.5" />
+                      <div className="flex flex-wrap gap-1">
+                        {(wp.supervisor_emails || []).map((email, idx) => (
+                          <span key={idx} className="bg-slate-100 px-2 py-0.5 rounded text-xs">{email}</span>
+                        ))}
+                      </div>
+                    </div>
+                    {wp.description && <p className="text-sm text-slate-500 pt-2 border-t">{wp.description}</p>}
+                  </div>
+                </CardContent>
+              </Card>
             ))}
           </div>
         )}

@@ -10,35 +10,6 @@ import { Shield, ChevronLeft, Calendar, User, MapPin, Building2, AlertTriangle, 
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-function getRiskBadge(risk) {
-  const styles = {
-    low: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    medium: 'bg-amber-100 text-amber-800 border-amber-200',
-    high: 'bg-red-100 text-red-800 border-red-200'
-  };
-  return <Badge className={`${styles[risk] || styles.medium} uppercase font-bold px-4 py-1`}>{risk} risk</Badge>;
-}
-
-function formatDate(dateString) {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
-
-function HazardDetailItem({ hazard, index }) {
-  return (
-    <div className="p-4 bg-slate-50 rounded-lg border border-slate-200" data-testid={`hazard-detail-${index}`}>
-      <div className="flex items-start justify-between mb-2">
-        <h4 className="font-semibold text-slate-900">{hazard.description}</h4>
-        {getRiskBadge(hazard.risk_level)}
-      </div>
-      <div className="flex items-start gap-2 text-sm text-slate-600">
-        <CheckCircle className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
-        <span><strong>Control:</strong> {hazard.control_measure}</span>
-      </div>
-    </div>
-  );
-}
-
 export default function Take5DetailPage() {
   const { id } = useParams();
   const { getAuthHeaders } = useAuth();
@@ -78,6 +49,17 @@ export default function Take5DetailPage() {
     );
   }
 
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
+
+  const riskStyles = {
+    low: 'bg-emerald-100 text-emerald-800',
+    medium: 'bg-amber-100 text-amber-800',
+    high: 'bg-red-100 text-red-800'
+  };
+
   const hazardsList = take5.hazards || [];
 
   return (
@@ -105,7 +87,7 @@ export default function Take5DetailPage() {
             <h1 className="font-heading text-4xl font-bold text-slate-900 uppercase tracking-tight" data-testid="take5-detail-title">Take 5 Report</h1>
             <p className="text-slate-600 mt-1 flex items-center gap-2"><Calendar className="w-4 h-4" />{formatDate(take5.created_at)}</p>
           </div>
-          {getRiskBadge(take5.overall_risk_rating)}
+          <Badge className={`${riskStyles[take5.overall_risk_rating] || riskStyles.medium} uppercase font-bold px-4 py-1`}>{take5.overall_risk_rating} risk</Badge>
         </div>
 
         <div className="grid gap-6">
@@ -115,7 +97,7 @@ export default function Take5DetailPage() {
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center"><User className="w-6 h-6 text-slate-600" /></div>
                   <div>
-                    <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">Worker</p>
+                    <p className="text-sm font-bold uppercase text-slate-500">Worker</p>
                     <p className="text-lg font-semibold text-slate-900" data-testid="worker-name">{take5.worker_name}</p>
                     <p className="text-sm text-slate-500">{take5.worker_email}</p>
                   </div>
@@ -123,7 +105,7 @@ export default function Take5DetailPage() {
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center"><Building2 className="w-6 h-6 text-slate-600" /></div>
                   <div>
-                    <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">Workplace</p>
+                    <p className="text-sm font-bold uppercase text-slate-500">Workplace</p>
                     <p className="text-lg font-semibold text-slate-900" data-testid="workplace-name">{take5.workplace_name}</p>
                     <p className="text-sm text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3" />{take5.location_detail}</p>
                   </div>
@@ -140,12 +122,23 @@ export default function Take5DetailPage() {
           <Card className="border-slate-200">
             <CardHeader>
               <CardTitle className="font-heading text-xl uppercase tracking-tight flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-amber-500" />Hazards Identified ({hazardsList.length})
+                <AlertTriangle className="w-5 h-5 text-amber-500" />Hazards ({hazardsList.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {hazardsList.map((hazard, index) => <HazardDetailItem key={index} hazard={hazard} index={index} />)}
+                {hazardsList.map((hazard, index) => (
+                  <div key={index} className="p-4 bg-slate-50 rounded-lg border" data-testid={`hazard-detail-${index}`}>
+                    <div className="flex items-start justify-between mb-2">
+                      <h4 className="font-semibold text-slate-900">{hazard.description}</h4>
+                      <Badge className={riskStyles[hazard.risk_level] || riskStyles.medium}>{hazard.risk_level}</Badge>
+                    </div>
+                    <p className="text-sm text-slate-600 flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4 text-emerald-500" />
+                      <strong>Control:</strong> {hazard.control_measure}
+                    </p>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
@@ -154,7 +147,7 @@ export default function Take5DetailPage() {
             <Card className="border-slate-200">
               <CardHeader><CardTitle className="font-heading text-xl uppercase tracking-tight">Work Area Photo</CardTitle></CardHeader>
               <CardContent>
-                <img src={take5.photo_data} alt="Work area" className="w-full max-h-96 object-contain rounded-lg border border-slate-200" data-testid="take5-photo" />
+                <img src={take5.photo_data} alt="Work area" className="w-full max-h-96 object-contain rounded-lg border" data-testid="take5-photo" />
               </CardContent>
             </Card>
           )}
@@ -162,8 +155,8 @@ export default function Take5DetailPage() {
           <Card className="border-slate-200">
             <CardHeader><CardTitle className="font-heading text-xl uppercase tracking-tight">Worker Signature</CardTitle></CardHeader>
             <CardContent>
-              <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 inline-block">
-                <img src={take5.signature_data} alt="Worker signature" className="max-h-24" data-testid="take5-signature" />
+              <div className="bg-slate-50 p-4 rounded-lg border inline-block">
+                <img src={take5.signature_data} alt="Signature" className="max-h-24" data-testid="take5-signature" />
               </div>
               <p className="text-sm text-slate-500 mt-2">Signed by {take5.worker_name} on {formatDate(take5.created_at)}</p>
             </CardContent>

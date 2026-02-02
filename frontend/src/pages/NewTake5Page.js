@@ -11,36 +11,9 @@ import { Badge } from '../components/ui/badge';
 import { toast } from 'sonner';
 import axios from 'axios';
 import SignatureCanvas from 'react-signature-canvas';
-import { Shield, ChevronRight, ChevronLeft, Plus, Trash2, Camera, CheckCircle, AlertTriangle, Building2, MapPin, X } from 'lucide-react';
+import { Shield, ChevronRight, ChevronLeft, Plus, Trash2, Camera, CheckCircle, Building2, MapPin, X } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-
-function HazardItem({ hazard, index, onUpdate, onRemove, canRemove }) {
-  return (
-    <div className="p-4 bg-slate-50 rounded-lg border border-slate-200" data-testid={`hazard-item-${index}`}>
-      <div className="flex items-center justify-between mb-3">
-        <span className="font-heading font-bold text-slate-700 uppercase text-sm">Hazard #{index + 1}</span>
-        {canRemove && (
-          <Button variant="ghost" size="icon" onClick={() => onRemove(index)} className="h-8 w-8 text-red-500 hover:text-red-700" data-testid={`remove-hazard-${index}`}>
-            <Trash2 className="w-4 h-4" />
-          </Button>
-        )}
-      </div>
-      <div className="space-y-3">
-        <Input placeholder="Describe the hazard..." value={hazard.description} onChange={(e) => onUpdate(index, 'description', e.target.value)} className="input-field" data-testid={`hazard-description-${index}`} />
-        <Select value={hazard.risk_level} onValueChange={(value) => onUpdate(index, 'risk_level', value)}>
-          <SelectTrigger className="input-field" data-testid={`hazard-risk-${index}`}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="low"><Badge className="bg-emerald-100 text-emerald-800">LOW RISK</Badge></SelectItem>
-            <SelectItem value="medium"><Badge className="bg-amber-100 text-amber-800">MEDIUM RISK</Badge></SelectItem>
-            <SelectItem value="high"><Badge className="bg-red-100 text-red-800">HIGH RISK</Badge></SelectItem>
-          </SelectContent>
-        </Select>
-        <Input placeholder="Control measures to mitigate this hazard..." value={hazard.control_measure} onChange={(e) => onUpdate(index, 'control_measure', e.target.value)} className="input-field" data-testid={`hazard-control-${index}`} />
-      </div>
-    </div>
-  );
-}
 
 export default function NewTake5Page() {
   const { getAuthHeaders } = useAuth();
@@ -52,15 +25,13 @@ export default function NewTake5Page() {
   const [workplaces, setWorkplaces] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
-    workplace_id: '',
-    task_description: '',
-    location_detail: '',
-    hazards: [{ description: '', risk_level: 'medium', control_measure: '' }],
-    overall_risk_rating: 'medium',
-    signature_data: '',
-    photo_data: null
-  });
+  const [workplaceId, setWorkplaceId] = useState('');
+  const [taskDescription, setTaskDescription] = useState('');
+  const [locationDetail, setLocationDetail] = useState('');
+  const [overallRisk, setOverallRisk] = useState('medium');
+  const [signatureData, setSignatureData] = useState('');
+  const [photoData, setPhotoData] = useState(null);
+  const [hazards, setHazards] = useState([{ description: '', risk_level: 'medium', control_measure: '' }]);
 
   useEffect(() => {
     const fetchWorkplaces = async () => {
@@ -77,31 +48,19 @@ export default function NewTake5Page() {
     fetchWorkplaces();
   }, [getAuthHeaders]);
 
-  const handleInputChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
   const handleHazardChange = (index, field, value) => {
-    setFormData(prev => {
-      const newHazards = [...prev.hazards];
-      newHazards[index] = { ...newHazards[index], [field]: value };
-      return { ...prev, hazards: newHazards };
-    });
+    const newHazards = hazards.slice();
+    newHazards[index] = { ...newHazards[index], [field]: value };
+    setHazards(newHazards);
   };
 
   const addHazard = () => {
-    setFormData(prev => ({
-      ...prev,
-      hazards: [...prev.hazards, { description: '', risk_level: 'medium', control_measure: '' }]
-    }));
+    setHazards([...hazards, { description: '', risk_level: 'medium', control_measure: '' }]);
   };
 
   const removeHazard = (index) => {
-    if (formData.hazards.length > 1) {
-      setFormData(prev => ({
-        ...prev,
-        hazards: prev.hazards.filter((_, i) => i !== index)
-      }));
+    if (hazards.length > 1) {
+      setHazards(hazards.filter((_, i) => i !== index));
     }
   };
 
@@ -113,22 +72,19 @@ export default function NewTake5Page() {
         return;
       }
       const reader = new FileReader();
-      reader.onload = () => {
-        setFormData(prev => ({ ...prev, photo_data: reader.result }));
-      };
+      reader.onload = () => setPhotoData(reader.result);
       reader.readAsDataURL(file);
     }
   };
 
   const clearSignature = () => {
     if (signatureRef.current) signatureRef.current.clear();
-    setFormData(prev => ({ ...prev, signature_data: '' }));
+    setSignatureData('');
   };
 
   const saveSignature = () => {
     if (signatureRef.current && !signatureRef.current.isEmpty()) {
-      const signatureData = signatureRef.current.toDataURL('image/png');
-      setFormData(prev => ({ ...prev, signature_data: signatureData }));
+      setSignatureData(signatureRef.current.toDataURL('image/png'));
       toast.success('Signature saved');
     } else {
       toast.error('Please provide a signature');
@@ -137,13 +93,13 @@ export default function NewTake5Page() {
 
   const validateStep = (step) => {
     if (step === 1) {
-      if (!formData.workplace_id) { toast.error('Please select a workplace'); return false; }
-      if (!formData.task_description.trim()) { toast.error('Please enter a task description'); return false; }
-      if (!formData.location_detail.trim()) { toast.error('Please enter the location detail'); return false; }
+      if (!workplaceId) { toast.error('Please select a workplace'); return false; }
+      if (!taskDescription.trim()) { toast.error('Please enter a task description'); return false; }
+      if (!locationDetail.trim()) { toast.error('Please enter the location detail'); return false; }
     }
     if (step === 2) {
-      const validHazards = formData.hazards.filter(h => h.description.trim() && h.control_measure.trim());
-      if (validHazards.length === 0) { toast.error('Please add at least one hazard with control measures'); return false; }
+      const validCount = hazards.filter(h => h.description.trim() && h.control_measure.trim()).length;
+      if (validCount === 0) { toast.error('Please add at least one hazard with control measures'); return false; }
     }
     return true;
   };
@@ -152,7 +108,7 @@ export default function NewTake5Page() {
   const prevStep = () => { setCurrentStep(currentStep - 1); };
 
   const handleSubmit = async () => {
-    let sigData = formData.signature_data;
+    let sigData = signatureData;
     if (signatureRef.current && !signatureRef.current.isEmpty() && !sigData) {
       sigData = signatureRef.current.toDataURL('image/png');
     }
@@ -160,15 +116,15 @@ export default function NewTake5Page() {
 
     setSubmitting(true);
     try {
-      const validHazards = formData.hazards.filter(h => h.description.trim() && h.control_measure.trim());
+      const validHazards = hazards.filter(h => h.description.trim() && h.control_measure.trim());
       const payload = {
-        workplace_id: formData.workplace_id,
-        task_description: formData.task_description,
-        location_detail: formData.location_detail,
+        workplace_id: workplaceId,
+        task_description: taskDescription,
+        location_detail: locationDetail,
         hazards: validHazards,
-        overall_risk_rating: formData.overall_risk_rating,
+        overall_risk_rating: overallRisk,
         signature_data: sigData,
-        photo_data: formData.photo_data
+        photo_data: photoData
       };
       await axios.post(`${API}/take5`, payload, { headers: getAuthHeaders() });
       toast.success('Take 5 submitted successfully!');
@@ -180,13 +136,8 @@ export default function NewTake5Page() {
     }
   };
 
-  const getRiskColor = (risk) => {
-    if (risk === 'low') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-    if (risk === 'high') return 'bg-red-100 text-red-800 border-red-200';
-    return 'bg-amber-100 text-amber-800 border-amber-200';
-  };
-
-  const selectedWorkplace = workplaces.find(w => w.workplace_id === formData.workplace_id);
+  const selectedWorkplace = workplaces.find(w => w.workplace_id === workplaceId);
+  const hazardCount = hazards.filter(h => h.description).length;
 
   if (loading) {
     return (
@@ -217,27 +168,12 @@ export default function NewTake5Page() {
           <p className="text-slate-600 mt-1">Complete your safety assessment before starting work</p>
         </div>
 
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep > 1 ? 'bg-emerald-500 text-white' : currentStep === 1 ? 'bg-amber-500 text-slate-900' : 'bg-slate-200 text-slate-500'}`}>
-                {currentStep > 1 ? <CheckCircle className="w-5 h-5" /> : '1'}
-              </div>
-              <span className="hidden sm:block font-semibold ml-2 text-amber-600">Details</span>
-            </div>
-            <div className={`w-16 sm:w-24 h-1 mx-2 rounded ${currentStep > 1 ? 'bg-emerald-500' : 'bg-slate-200'}`} />
-            <div className="flex items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep > 2 ? 'bg-emerald-500 text-white' : currentStep === 2 ? 'bg-amber-500 text-slate-900' : 'bg-slate-200 text-slate-500'}`}>
-                {currentStep > 2 ? <CheckCircle className="w-5 h-5" /> : '2'}
-              </div>
-              <span className="hidden sm:block font-semibold ml-2 text-slate-600">Hazards</span>
-            </div>
-            <div className={`w-16 sm:w-24 h-1 mx-2 rounded ${currentStep > 2 ? 'bg-emerald-500' : 'bg-slate-200'}`} />
-            <div className="flex items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep === 3 ? 'bg-amber-500 text-slate-900' : 'bg-slate-200 text-slate-500'}`}>3</div>
-              <span className="hidden sm:block font-semibold ml-2 text-slate-600">Sign</span>
-            </div>
-          </div>
+        <div className="mb-8 flex items-center justify-center">
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep >= 1 ? 'bg-amber-500 text-slate-900' : 'bg-slate-200'}`}>1</div>
+          <div className={`w-20 h-1 mx-2 ${currentStep > 1 ? 'bg-emerald-500' : 'bg-slate-200'}`}></div>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep >= 2 ? 'bg-amber-500 text-slate-900' : 'bg-slate-200'}`}>2</div>
+          <div className={`w-20 h-1 mx-2 ${currentStep > 2 ? 'bg-emerald-500' : 'bg-slate-200'}`}></div>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${currentStep >= 3 ? 'bg-amber-500 text-slate-900' : 'bg-slate-200'}`}>3</div>
         </div>
 
         <Card className="border-slate-200 shadow-lg">
@@ -246,57 +182,38 @@ export default function NewTake5Page() {
               <div className="space-y-6" data-testid="step-1-details">
                 <div>
                   <Label className="label-field">Workplace</Label>
-                  <Select value={formData.workplace_id} onValueChange={(value) => handleInputChange('workplace_id', value)}>
+                  <Select value={workplaceId} onValueChange={setWorkplaceId}>
                     <SelectTrigger className="input-field" data-testid="workplace-select"><SelectValue placeholder="Select a workplace" /></SelectTrigger>
                     <SelectContent>
                       {workplaces.length === 0 ? (
-                        <div className="p-4 text-center text-slate-500">
-                          <p>No workplaces configured</p>
-                          <Link to="/workplaces" className="text-amber-600 hover:underline">Add a workplace first</Link>
-                        </div>
+                        <div className="p-4 text-center text-slate-500">No workplaces configured</div>
                       ) : (
                         workplaces.map((wp) => (
-                          <SelectItem key={wp.workplace_id} value={wp.workplace_id}>
-                            <div className="flex items-center gap-2">
-                              <Building2 className="w-4 h-4 text-slate-500" />
-                              {wp.name} - {wp.location}
-                            </div>
-                          </SelectItem>
+                          <SelectItem key={wp.workplace_id} value={wp.workplace_id}>{wp.name} - {wp.location}</SelectItem>
                         ))
                       )}
                     </SelectContent>
                   </Select>
                 </div>
-
                 <div>
                   <Label className="label-field">Task Description</Label>
-                  <Textarea placeholder="Describe the task you're about to perform..." value={formData.task_description} onChange={(e) => handleInputChange('task_description', e.target.value)} className="input-field min-h-[100px]" data-testid="task-description-input" />
+                  <Textarea placeholder="Describe the task..." value={taskDescription} onChange={(e) => setTaskDescription(e.target.value)} className="input-field min-h-[100px]" data-testid="task-description-input" />
                 </div>
-
                 <div>
                   <Label className="label-field">Specific Location</Label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                    <Input placeholder="e.g., Pit 3, Level 2, Near conveyor belt" value={formData.location_detail} onChange={(e) => handleInputChange('location_detail', e.target.value)} className="input-field pl-10" data-testid="location-detail-input" />
-                  </div>
+                  <Input placeholder="e.g., Pit 3, Level 2" value={locationDetail} onChange={(e) => setLocationDetail(e.target.value)} className="input-field" data-testid="location-detail-input" />
                 </div>
-
                 <div>
                   <Label className="label-field">Work Area Photo (Optional)</Label>
-                  <input type="file" accept="image/*" capture="environment" ref={fileInputRef} onChange={handlePhotoUpload} className="hidden" data-testid="photo-input" />
-                  {formData.photo_data ? (
+                  <input type="file" accept="image/*" ref={fileInputRef} onChange={handlePhotoUpload} className="hidden" data-testid="photo-input" />
+                  {photoData ? (
                     <div className="relative">
-                      <img src={formData.photo_data} alt="Work area" className="w-full max-h-64 object-cover rounded-lg border border-slate-200" data-testid="photo-preview" />
-                      <Button variant="destructive" size="icon" className="absolute top-2 right-2" onClick={() => setFormData(prev => ({ ...prev, photo_data: null }))} data-testid="remove-photo-button">
-                        <X className="w-4 h-4" />
-                      </Button>
+                      <img src={photoData} alt="Work area" className="w-full max-h-64 object-cover rounded-lg border" data-testid="photo-preview" />
+                      <Button variant="destructive" size="icon" className="absolute top-2 right-2" onClick={() => setPhotoData(null)} data-testid="remove-photo-button"><X className="w-4 h-4" /></Button>
                     </div>
                   ) : (
-                    <Button variant="outline" className="w-full h-24 border-dashed border-2 hover:border-amber-500 hover:bg-amber-50" onClick={() => fileInputRef.current?.click()} data-testid="upload-photo-button">
-                      <div className="flex flex-col items-center gap-2 text-slate-500">
-                        <Camera className="w-8 h-8" />
-                        <span>Tap to take photo or upload</span>
-                      </div>
+                    <Button variant="outline" className="w-full h-24 border-dashed border-2" onClick={() => fileInputRef.current?.click()} data-testid="upload-photo-button">
+                      <Camera className="w-8 h-8 mr-2" />Take or upload photo
                     </Button>
                   )}
                 </div>
@@ -305,32 +222,38 @@ export default function NewTake5Page() {
 
             {currentStep === 2 && (
               <div className="space-y-6" data-testid="step-2-hazards">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <Label className="label-field mb-0">Hazards Identified</Label>
-                    <Button variant="outline" size="sm" onClick={addHazard} className="gap-1" data-testid="add-hazard-button">
-                      <Plus className="w-4 h-4" />Add Hazard
-                    </Button>
-                  </div>
-                  <div className="space-y-4">
-                    {formData.hazards.map((hazard, index) => (
-                      <HazardItem key={index} hazard={hazard} index={index} onUpdate={handleHazardChange} onRemove={removeHazard} canRemove={formData.hazards.length > 1} />
-                    ))}
-                  </div>
+                <div className="flex items-center justify-between mb-4">
+                  <Label className="label-field mb-0">Hazards Identified</Label>
+                  <Button variant="outline" size="sm" onClick={addHazard} data-testid="add-hazard-button"><Plus className="w-4 h-4 mr-1" />Add</Button>
                 </div>
-
+                {hazards.map((hazard, index) => (
+                  <div key={index} className="p-4 bg-slate-50 rounded-lg border" data-testid={`hazard-item-${index}`}>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="font-bold text-slate-700 uppercase text-sm">Hazard #{index + 1}</span>
+                      {hazards.length > 1 && (
+                        <Button variant="ghost" size="icon" onClick={() => removeHazard(index)} className="h-8 w-8 text-red-500" data-testid={`remove-hazard-${index}`}><Trash2 className="w-4 h-4" /></Button>
+                      )}
+                    </div>
+                    <div className="space-y-3">
+                      <Input placeholder="Describe the hazard..." value={hazard.description} onChange={(e) => handleHazardChange(index, 'description', e.target.value)} className="input-field" data-testid={`hazard-description-${index}`} />
+                      <Select value={hazard.risk_level} onValueChange={(v) => handleHazardChange(index, 'risk_level', v)}>
+                        <SelectTrigger className="input-field" data-testid={`hazard-risk-${index}`}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Low Risk</SelectItem>
+                          <SelectItem value="medium">Medium Risk</SelectItem>
+                          <SelectItem value="high">High Risk</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Input placeholder="Control measures..." value={hazard.control_measure} onChange={(e) => handleHazardChange(index, 'control_measure', e.target.value)} className="input-field" data-testid={`hazard-control-${index}`} />
+                    </div>
+                  </div>
+                ))}
                 <div>
                   <Label className="label-field">Overall Risk Rating</Label>
                   <div className="grid grid-cols-3 gap-3">
-                    <button type="button" onClick={() => handleInputChange('overall_risk_rating', 'low')} className={`p-4 rounded-lg border-2 transition-all ${formData.overall_risk_rating === 'low' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-white border-slate-200 hover:border-slate-300'}`} data-testid="overall-risk-low">
-                      <span className="font-bold uppercase">Low</span>
-                    </button>
-                    <button type="button" onClick={() => handleInputChange('overall_risk_rating', 'medium')} className={`p-4 rounded-lg border-2 transition-all ${formData.overall_risk_rating === 'medium' ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-white border-slate-200 hover:border-slate-300'}`} data-testid="overall-risk-medium">
-                      <span className="font-bold uppercase">Medium</span>
-                    </button>
-                    <button type="button" onClick={() => handleInputChange('overall_risk_rating', 'high')} className={`p-4 rounded-lg border-2 transition-all ${formData.overall_risk_rating === 'high' ? 'bg-red-100 text-red-800 border-red-300' : 'bg-white border-slate-200 hover:border-slate-300'}`} data-testid="overall-risk-high">
-                      <span className="font-bold uppercase">High</span>
-                    </button>
+                    <button type="button" onClick={() => setOverallRisk('low')} className={`p-4 rounded-lg border-2 ${overallRisk === 'low' ? 'bg-emerald-100 border-emerald-300' : 'border-slate-200'}`} data-testid="overall-risk-low"><span className="font-bold uppercase">Low</span></button>
+                    <button type="button" onClick={() => setOverallRisk('medium')} className={`p-4 rounded-lg border-2 ${overallRisk === 'medium' ? 'bg-amber-100 border-amber-300' : 'border-slate-200'}`} data-testid="overall-risk-medium"><span className="font-bold uppercase">Medium</span></button>
+                    <button type="button" onClick={() => setOverallRisk('high')} className={`p-4 rounded-lg border-2 ${overallRisk === 'high' ? 'bg-red-100 border-red-300' : 'border-slate-200'}`} data-testid="overall-risk-high"><span className="font-bold uppercase">High</span></button>
                   </div>
                 </div>
               </div>
@@ -340,47 +263,41 @@ export default function NewTake5Page() {
               <div className="space-y-6" data-testid="step-3-sign">
                 <div>
                   <Label className="label-field">Digital Signature</Label>
-                  <p className="text-sm text-slate-500 mb-3">Sign below to confirm you have completed this Take 5 assessment</p>
+                  <p className="text-sm text-slate-500 mb-3">Sign below to confirm your assessment</p>
                   <div className="border-2 border-dashed border-slate-300 rounded-lg p-2 bg-slate-50">
                     <SignatureCanvas ref={signatureRef} canvasProps={{ className: 'signature-canvas w-full', style: { width: '100%', height: '200px' } }} backgroundColor="rgb(248, 250, 252)" data-testid="signature-canvas" />
                   </div>
                   <div className="flex gap-3 mt-3">
                     <Button variant="outline" onClick={clearSignature} className="flex-1" data-testid="clear-signature-button">Clear</Button>
-                    <Button onClick={saveSignature} className="flex-1 bg-slate-900 hover:bg-slate-800 text-white" data-testid="save-signature-button">Save Signature</Button>
+                    <Button onClick={saveSignature} className="flex-1 bg-slate-900 text-white" data-testid="save-signature-button">Save Signature</Button>
                   </div>
-                  {formData.signature_data && (
+                  {signatureData && (
                     <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-emerald-700">
                       <CheckCircle className="w-5 h-5" /><span className="font-medium">Signature saved</span>
                     </div>
                   )}
                 </div>
-
-                <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
-                  <h3 className="font-heading text-lg font-bold text-slate-900 uppercase mb-3">Summary</h3>
-                  <div className="space-y-2 text-sm">
-                    <p><span className="text-slate-500">Workplace:</span> {selectedWorkplace?.name || '-'}</p>
-                    <p><span className="text-slate-500">Task:</span> {formData.task_description || '-'}</p>
-                    <p><span className="text-slate-500">Location:</span> {formData.location_detail || '-'}</p>
-                    <p><span className="text-slate-500">Hazards:</span> {formData.hazards.filter(h => h.description).length} identified</p>
-                    <p className="flex items-center gap-2">
-                      <span className="text-slate-500">Overall Risk:</span>
-                      <Badge className={getRiskColor(formData.overall_risk_rating)}>{formData.overall_risk_rating.toUpperCase()}</Badge>
-                    </p>
-                  </div>
+                <div className="p-4 bg-slate-50 rounded-lg border">
+                  <h3 className="font-heading text-lg font-bold uppercase mb-3">Summary</h3>
+                  <p><span className="text-slate-500">Workplace:</span> {selectedWorkplace ? selectedWorkplace.name : '-'}</p>
+                  <p><span className="text-slate-500">Task:</span> {taskDescription || '-'}</p>
+                  <p><span className="text-slate-500">Location:</span> {locationDetail || '-'}</p>
+                  <p><span className="text-slate-500">Hazards:</span> {hazardCount} identified</p>
+                  <p><span className="text-slate-500">Risk:</span> <Badge className={overallRisk === 'low' ? 'bg-emerald-100 text-emerald-800' : overallRisk === 'high' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}>{overallRisk.toUpperCase()}</Badge></p>
                 </div>
               </div>
             )}
 
-            <div className="flex justify-between mt-8 pt-6 border-t border-slate-200">
+            <div className="flex justify-between mt-8 pt-6 border-t">
               {currentStep > 1 ? (
-                <Button variant="outline" onClick={prevStep} className="gap-2" data-testid="prev-step-button"><ChevronLeft className="w-4 h-4" />Previous</Button>
+                <Button variant="outline" onClick={prevStep} data-testid="prev-step-button"><ChevronLeft className="w-4 h-4 mr-1" />Previous</Button>
               ) : (
                 <Link to="/dashboard"><Button variant="outline" data-testid="cancel-button">Cancel</Button></Link>
               )}
               {currentStep < 3 ? (
-                <Button onClick={nextStep} className="btn-primary gap-2" data-testid="next-step-button">Next<ChevronRight className="w-4 h-4" /></Button>
+                <Button onClick={nextStep} className="btn-primary" data-testid="next-step-button">Next<ChevronRight className="w-4 h-4 ml-1" /></Button>
               ) : (
-                <Button onClick={handleSubmit} disabled={submitting} className="btn-primary gap-2" data-testid="submit-take5-button">{submitting ? 'Submitting...' : 'Submit Take 5'}<CheckCircle className="w-4 h-4" /></Button>
+                <Button onClick={handleSubmit} disabled={submitting} className="btn-primary" data-testid="submit-take5-button">{submitting ? 'Submitting...' : 'Submit Take 5'}</Button>
               )}
             </div>
           </CardContent>
