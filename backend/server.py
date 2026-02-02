@@ -749,7 +749,9 @@ async def create_take5(take5: Take5Create, current_user: dict = Depends(get_curr
         "worker_id": current_user['user_id'], "worker_name": current_user['full_name'],
         "worker_email": current_user['email'], "task_description": take5.task_description,
         "location_detail": take5.location_detail, "hazards": [h.model_dump() for h in take5.hazards],
-        "overall_risk_rating": take5.overall_risk_rating, "signature_data": take5.signature_data,
+        "overall_risk_rating": take5.overall_risk_rating, 
+        "risk_matrix_selection": take5.risk_matrix_selection,  # Save interactive matrix selection
+        "signature_data": take5.signature_data,
         "photo_data": take5.photo_data, "weather_conditions": take5.weather_conditions or [],
         "ppe_worn": take5.ppe_worn or [], "shift": shift, "crew_name": take5.crew_name,
         "fit_for_work": take5.fit_for_work if take5.fit_for_work is not None else True,
