@@ -7,7 +7,7 @@ from datetime import datetime
 import base64
 
 class Take5APITester:
-    def __init__(self, base_url="https://hazard-tracker-18.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://digitake5.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
         self.tests_run = 0

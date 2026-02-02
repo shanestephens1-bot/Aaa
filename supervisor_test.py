@@ -7,7 +7,7 @@ from datetime import datetime
 import base64
 
 class SupervisorAPITester:
-    def __init__(self, base_url="https://hazard-tracker-18.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://digitake5.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.supervisor_token = None
         self.worker_token = None
