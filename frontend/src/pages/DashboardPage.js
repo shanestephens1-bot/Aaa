@@ -6,19 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { 
-  Shield, 
-  Plus, 
-  ClipboardCheck, 
-  AlertTriangle, 
-  Building2, 
-  LogOut,
-  Calendar,
-  User,
-  MapPin,
-  ChevronRight,
-  Settings
-} from 'lucide-react';
+import { Shield, Plus, ClipboardCheck, AlertTriangle, Building2, LogOut, Calendar, MapPin, ChevronRight, Settings, User } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -49,10 +37,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    toast.success('Logged out successfully');
-  };
+  const handleLogout = () => { logout(); toast.success('Logged out successfully'); };
 
   const getRiskBadge = (risk) => {
     const styles = {
@@ -60,22 +45,12 @@ export default function DashboardPage() {
       medium: 'bg-amber-100 text-amber-800 border-amber-200',
       high: 'bg-red-100 text-red-800 border-red-200'
     };
-    return (
-      <Badge className={`${styles[risk]} uppercase font-bold text-xs`} data-testid={`risk-badge-${risk}`}>
-        {risk}
-      </Badge>
-    );
+    return <Badge className={`${styles[risk]} uppercase font-bold text-xs`} data-testid={`risk-badge-${risk}`}>{risk}</Badge>;
   };
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-AU', { 
-      day: 'numeric', 
-      month: 'short', 
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    return date.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
   if (loading) {
@@ -88,7 +63,6 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background" data-testid="dashboard-page">
-      {/* Header */}
       <header className="bg-slate-900 text-white sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
@@ -99,25 +73,27 @@ export default function DashboardPage() {
               <span className="font-heading text-xl font-bold tracking-tight">TITAN SAFETY</span>
             </div>
             <nav className="hidden md:flex items-center gap-6">
-              <Link to="/dashboard" className="text-white font-medium hover:text-amber-500 transition-colors" data-testid="nav-dashboard">
-                Dashboard
-              </Link>
-              <Link to="/workplaces" className="text-slate-300 hover:text-amber-500 transition-colors" data-testid="nav-workplaces">
-                Workplaces
-              </Link>
+              <Link to="/dashboard" className="text-white font-medium hover:text-amber-500 transition-colors" data-testid="nav-dashboard">Dashboard</Link>
+              {user?.role === 'supervisor' && (
+                <Link to="/supervisor" className="text-slate-300 hover:text-amber-500 transition-colors" data-testid="nav-supervisor">Supervisor View</Link>
+              )}
+              <Link to="/workplaces" className="text-slate-300 hover:text-amber-500 transition-colors" data-testid="nav-workplaces">Workplaces</Link>
             </nav>
             <div className="flex items-center gap-4">
-              <div className="hidden sm:block text-right">
-                <p className="text-sm font-medium">{user?.full_name}</p>
-                <p className="text-xs text-slate-400">{user?.email}</p>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={handleLogout}
-                className="text-slate-300 hover:text-white hover:bg-slate-800"
-                data-testid="logout-button"
-              >
+              <Link to="/profile" className="flex items-center gap-2 hover:opacity-80" data-testid="profile-link">
+                <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center overflow-hidden">
+                  {user?.profile_photo ? (
+                    <img src={user.profile_photo} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="w-4 h-4 text-slate-400" />
+                  )}
+                </div>
+                <div className="hidden sm:block text-right">
+                  <p className="text-sm font-medium">{user?.full_name}</p>
+                  <p className="text-xs text-slate-400 capitalize">{user?.role || 'Worker'}</p>
+                </div>
+              </Link>
+              <Button variant="ghost" size="icon" onClick={handleLogout} className="text-slate-300 hover:text-white hover:bg-slate-800" data-testid="logout-button">
                 <LogOut className="w-5 h-5" />
               </Button>
             </div>
@@ -126,27 +102,17 @@ export default function DashboardPage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome Section */}
         <div className="mb-8">
-          <h1 className="font-heading text-4xl font-bold text-slate-900 uppercase tracking-tight" data-testid="dashboard-title">
-            Dashboard
-          </h1>
+          <h1 className="font-heading text-4xl font-bold text-slate-900 uppercase tracking-tight" data-testid="dashboard-title">Dashboard</h1>
           <p className="text-slate-600 mt-1">Welcome back, {user?.full_name}</p>
         </div>
 
-        {/* Quick Action */}
         <div className="mb-8">
-          <Button 
-            onClick={() => navigate('/take5/new')}
-            className="btn-primary h-14 px-8 text-lg gap-3"
-            data-testid="new-take5-button"
-          >
-            <Plus className="w-6 h-6" />
-            New Take 5
+          <Button onClick={() => navigate('/take5/new')} className="btn-primary h-14 px-8 text-lg gap-3" data-testid="new-take5-button">
+            <Plus className="w-6 h-6" />New Take 5
           </Button>
         </div>
 
-        {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <Card className="tactical-border" data-testid="stat-my-take5s">
             <CardContent className="pt-6">
@@ -205,12 +171,10 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {/* Recent Take 5s */}
         <Card className="border-slate-200" data-testid="recent-take5s-card">
           <CardHeader className="border-b border-slate-200">
             <CardTitle className="font-heading text-2xl uppercase tracking-tight flex items-center gap-3">
-              <ClipboardCheck className="w-6 h-6 text-amber-500" />
-              Recent Take 5s
+              <ClipboardCheck className="w-6 h-6 text-amber-500" />Recent Take 5s
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -218,19 +182,12 @@ export default function DashboardPage() {
               <div className="p-8 text-center">
                 <ClipboardCheck className="w-12 h-12 text-slate-300 mx-auto mb-4" />
                 <p className="text-slate-600 mb-4">No Take 5s completed yet</p>
-                <Button onClick={() => navigate('/take5/new')} className="btn-primary" data-testid="empty-state-new-take5">
-                  Complete Your First Take 5
-                </Button>
+                <Button onClick={() => navigate('/take5/new')} className="btn-primary" data-testid="empty-state-new-take5">Complete Your First Take 5</Button>
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
                 {recentTake5s.map((take5) => (
-                  <Link 
-                    key={take5.take5_id} 
-                    to={`/take5/${take5.take5_id}`}
-                    className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors group"
-                    data-testid={`take5-item-${take5.take5_id}`}
-                  >
+                  <Link key={take5.take5_id} to={`/take5/${take5.take5_id}`} className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors group" data-testid={`take5-item-${take5.take5_id}`}>
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center group-hover:bg-amber-100 transition-colors">
                         <ClipboardCheck className="w-5 h-5 text-slate-600 group-hover:text-amber-600" />
@@ -238,14 +195,8 @@ export default function DashboardPage() {
                       <div>
                         <p className="font-semibold text-slate-900">{take5.task_description}</p>
                         <div className="flex items-center gap-3 text-sm text-slate-500 mt-1">
-                          <span className="flex items-center gap-1">
-                            <MapPin className="w-3 h-3" />
-                            {take5.workplace_name}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Calendar className="w-3 h-3" />
-                            {formatDate(take5.created_at)}
-                          </span>
+                          <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{take5.workplace_name}</span>
+                          <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDate(take5.created_at)}</span>
                         </div>
                       </div>
                     </div>
@@ -260,7 +211,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Quick Links */}
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link to="/workplaces" data-testid="manage-workplaces-link">
             <Card className="hover:border-amber-500 hover:shadow-md transition-all cursor-pointer h-full">
