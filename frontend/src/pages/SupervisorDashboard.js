@@ -117,6 +117,44 @@ export default function SupervisorDashboard() {
           <Card className="bg-indigo-50 border-indigo-200"><CardContent className="pt-4 flex items-center gap-3"><Moon className="w-8 h-8 text-indigo-500" /><div><p className="text-2xl font-bold">{overview?.shift_breakdown?.night || 0}</p><p className="text-sm text-slate-600">Night Shift</p></div>{currentShift === 'night' && <Badge className="ml-auto bg-indigo-500 text-white">NOW</Badge>}</CardContent></Card>
         </div>
 
+        {/* My Sites Section */}
+        {workplaces.length > 0 && (
+          <Card className="mb-6 bg-white">
+            <CardHeader className="border-b">
+              <CardTitle className="text-lg font-heading uppercase flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-amber-500" />
+                My Sites & Join Codes
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {workplaces.map(wp => (
+                  <div key={wp.workplace_id} className="p-4 bg-slate-50 rounded-lg border">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h3 className="font-bold text-slate-900">{wp.name}</h3>
+                        <p className="text-sm text-slate-500">{wp.location}</p>
+                        {wp.member_count !== undefined && (
+                          <p className="text-xs text-slate-400 mt-1">{wp.member_count} members assigned</p>
+                        )}
+                      </div>
+                      {wp.join_code && (
+                        <div className="text-right">
+                          <p className="text-xs font-bold uppercase text-amber-600">Join Code</p>
+                          <p className="text-lg font-mono font-bold text-amber-800">{wp.join_code}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Button variant="outline" onClick={() => navigate('/workplaces')} className="mt-4 w-full gap-2">
+                <Building2 className="w-4 h-4" />Manage Workplaces
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="grid lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2 bg-white">
             <CardHeader className="border-b"><CardTitle className="text-lg font-heading uppercase flex items-center gap-2"><div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />Live Activity</CardTitle></CardHeader>
