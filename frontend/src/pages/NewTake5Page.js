@@ -195,6 +195,20 @@ export default function NewTake5Page() {
   const nextStep = () => { if (validateStep(currentStep)) setCurrentStep(currentStep + 1); };
   const prevStep = () => setCurrentStep(currentStep - 1);
 
+  const useSavedSignature = () => {
+    if (savedSignature) {
+      setSignatureData(savedSignature);
+      toast.success('Saved signature applied');
+    }
+  };
+
+  const handleRiskMatrixSelect = (selection) => {
+    setRiskMatrixSelection(selection);
+    setOverallRisk(selection.risk_level);
+    setShowRiskMatrix(false);
+    toast.success(`Risk level set to ${selection.risk_level.toUpperCase()}`);
+  };
+
   const handleSubmit = async () => {
     let sigData = signatureData;
     if (signatureRef.current && !signatureRef.current.isEmpty() && !sigData) {
@@ -211,6 +225,7 @@ export default function NewTake5Page() {
         location_detail: locationDetail,
         hazards: hazards.map(h => ({ description: h.description, risk_level: h.risk_level, control_measure: h.control_measure })),
         overall_risk_rating: overallRisk,
+        risk_matrix_selection: riskMatrixSelection,
         signature_data: sigData,
         photo_data: photoData,
         weather_conditions: weatherConditions,
