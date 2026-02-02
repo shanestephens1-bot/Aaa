@@ -462,6 +462,18 @@ export default function NewTake5Page() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
+              {/* Risk Matrix Button */}
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => setShowRiskMatrix(true)} 
+                className="w-full h-12 gap-2 border-2 border-orange-300 text-orange-700 hover:bg-orange-50"
+                data-testid="risk-matrix-btn"
+              >
+                <Grid3X3 className="w-5 h-5" />
+                View Risk Matrix (5x5)
+              </Button>
+
               {/* Hazard Templates */}
               <div>
                 <Label className="text-sm font-bold uppercase text-slate-600 mb-3 block">Common Hazards (tap to select)</Label>
