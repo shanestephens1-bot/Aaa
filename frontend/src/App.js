@@ -109,6 +109,11 @@ function App() {
               <ProfilePage />
             </ProtectedRoute>
           } />
+          <Route path="/employee/:id" element={
+            <ProtectedRoute>
+              <EmployeeProfilePage />
+            </ProtectedRoute>
+          } />
         </Routes>
         <Toaster position="top-right" richColors />
       </BrowserRouter>
