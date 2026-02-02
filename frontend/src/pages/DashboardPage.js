@@ -132,8 +132,8 @@ export default function DashboardPage() {
             <CardContent className="pt-6">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">Today's Total</p>
-                  <p className="text-4xl font-bold text-slate-900 font-heading mt-2">{stats?.today_take5s || 0}</p>
+                  <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">Today</p>
+                  <p className="text-4xl font-bold text-slate-900 font-heading mt-2">{stats?.my_today || 0}</p>
                 </div>
                 <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
                   <Calendar className="w-6 h-6 text-emerald-600" />
@@ -146,7 +146,7 @@ export default function DashboardPage() {
             <CardContent className="pt-6">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">Workplaces</p>
+                  <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">My Sites</p>
                   <p className="text-4xl font-bold text-slate-900 font-heading mt-2">{stats?.workplace_count || 0}</p>
                 </div>
                 <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
