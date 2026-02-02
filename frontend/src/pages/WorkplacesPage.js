@@ -139,12 +139,10 @@ export default function WorkplacesPage() {
             <h1 className="font-heading text-4xl font-bold text-slate-900 uppercase tracking-tight" data-testid="workplaces-title">Workplaces</h1>
             <p className="text-slate-600 mt-1">Manage work sites and supervisor notifications</p>
           </div>
+          <Button onClick={openCreateDialog} className="btn-primary gap-2" data-testid="add-workplace-button">
+            <Plus className="w-5 h-5" />Add Workplace
+          </Button>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={openCreateDialog} className="btn-primary gap-2" data-testid="add-workplace-button">
-                <Plus className="w-5 h-5" />Add Workplace
-              </Button>
-            </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle className="font-heading text-2xl uppercase">{editingId ? 'Edit' : 'Add'} Workplace</DialogTitle>
