@@ -628,22 +628,47 @@ async def get_take5(take5_id: str, current_user: dict = Depends(get_current_user
 
 @api_router.get("/stats/dashboard")
 async def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
+    """Get dashboard stats - user-specific counts"""
     now = datetime.now(timezone.utc)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    week_start = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
     
-    total = await db.take5s.count_documents({})
+    # Get user's assigned workplaces
+    assigned_workplaces = current_user.get('assigned_workplaces', [])
+    my_workplace_count = len(assigned_workplaces)
+    
+    # My personal stats
     my_total = await db.take5s.count_documents({"worker_id": current_user['user_id']})
-    today = await db.take5s.count_documents({"created_at": {"$gte": today_start}})
-    workplaces = await db.workplaces.count_documents({})
+    my_today = await db.take5s.count_documents({
+        "worker_id": current_user['user_id'],
+        "created_at": {"$gte": today_start}
+    })
+    my_week = await db.take5s.count_documents({
+        "worker_id": current_user['user_id'],
+        "created_at": {"$gte": week_start}
+    })
     
-    high = await db.take5s.count_documents({"overall_risk_rating": "high"})
-    medium = await db.take5s.count_documents({"overall_risk_rating": "medium"})
-    low = await db.take5s.count_documents({"overall_risk_rating": "low"})
+    # My risk distribution
+    my_high = await db.take5s.count_documents({
+        "worker_id": current_user['user_id'],
+        "overall_risk_rating": "high"
+    })
+    my_medium = await db.take5s.count_documents({
+        "worker_id": current_user['user_id'],
+        "overall_risk_rating": "medium"
+    })
+    my_low = await db.take5s.count_documents({
+        "worker_id": current_user['user_id'],
+        "overall_risk_rating": "low"
+    })
     
     return {
-        "total_take5s": total, "my_take5s": my_total, "today_take5s": today,
-        "workplace_count": workplaces, "current_shift": get_current_shift(),
-        "risk_distribution": {"high": high, "medium": medium, "low": low}
+        "my_take5s": my_total,
+        "my_today": my_today,
+        "my_week": my_week,
+        "workplace_count": my_workplace_count,
+        "current_shift": get_current_shift(),
+        "risk_distribution": {"high": my_high, "medium": my_medium, "low": my_low}
     }
 
 @api_router.get("/stats/shifts")
