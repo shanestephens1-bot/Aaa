@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/
 import { toast } from 'sonner';
 import axios from 'axios';
 import SignatureCanvas from 'react-signature-canvas';
+import RiskMatrixModal from '../components/RiskMatrixModal';
 import { Shield, ChevronRight, ChevronLeft, Plus, Trash2, Camera, CheckCircle, AlertTriangle, Building2, X, Sun, Cloud, CloudRain, Wind, Thermometer, HardHat, Eye, Footprints, Hand, Ear, ShieldCheck, Grid3X3, Info } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
