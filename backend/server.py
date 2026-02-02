@@ -404,20 +404,109 @@ async def get_risk_matrix():
 @api_router.post("/workplaces")
 async def create_workplace(workplace: WorkplaceCreate, current_user: dict = Depends(get_current_user)):
     workplace_id = str(uuid.uuid4())
+    join_code = generate_join_code()
+    # Ensure unique join code
+    while await db.workplaces.find_one({"join_code": join_code}):
+        join_code = generate_join_code()
+    
     workplace_doc = {
         "workplace_id": workplace_id, "name": workplace.name, "location": workplace.location,
         "supervisor_emails": [str(e) for e in workplace.supervisor_emails],
         "description": workplace.description or "", "industry_type": workplace.industry_type or "mining",
         "emergency_number": workplace.emergency_number or "",
+        "join_code": join_code,  # Unique code for workers to join
         "created_by": current_user['user_id'], "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.workplaces.insert_one(workplace_doc)
+    
+    # Auto-assign the creator to the workplace
+    await db.users.update_one(
+        {"user_id": current_user['user_id']},
+        {"$addToSet": {"assigned_workplaces": workplace_id}}
+    )
+    
     return {k: v for k, v in workplace_doc.items() if k != '_id'}
 
 @api_router.get("/workplaces")
 async def list_workplaces(current_user: dict = Depends(get_current_user)):
+    """List all workplaces (for supervisors) or only assigned workplaces (for workers)"""
+    if current_user.get('role') == 'supervisor':
+        # Supervisors see all workplaces they supervise or created
+        workplaces = await db.workplaces.find({
+            "$or": [
+                {"supervisor_emails": current_user['email']},
+                {"created_by": current_user['user_id']}
+            ]
+        }, {"_id": 0}).to_list(1000)
+    else:
+        # Workers see only assigned workplaces
+        assigned = current_user.get('assigned_workplaces', [])
+        if assigned:
+            workplaces = await db.workplaces.find({"workplace_id": {"$in": assigned}}, {"_id": 0}).to_list(1000)
+        else:
+            workplaces = []
+    return workplaces
+
+@api_router.get("/workplaces/all")
+async def list_all_workplaces(current_user: dict = Depends(get_current_user)):
+    """List all workplaces (admin view)"""
     workplaces = await db.workplaces.find({}, {"_id": 0}).to_list(1000)
     return workplaces
+
+@api_router.get("/workplaces/my")
+async def list_my_workplaces(current_user: dict = Depends(get_current_user)):
+    """List workplaces the current user has joined"""
+    assigned = current_user.get('assigned_workplaces', [])
+    if not assigned:
+        return []
+    workplaces = await db.workplaces.find({"workplace_id": {"$in": assigned}}, {"_id": 0}).to_list(1000)
+    return workplaces
+
+@api_router.post("/workplaces/join")
+async def join_workplace(join_data: WorkplaceJoin, current_user: dict = Depends(get_current_user)):
+    """Join a workplace using its join code"""
+    workplace = await db.workplaces.find_one({"join_code": join_data.join_code.upper()}, {"_id": 0})
+    if not workplace:
+        raise HTTPException(status_code=404, detail="Invalid join code. Please check and try again.")
+    
+    # Check if already joined
+    if workplace['workplace_id'] in current_user.get('assigned_workplaces', []):
+        raise HTTPException(status_code=400, detail="You have already joined this workplace")
+    
+    # Add workplace to user's assigned workplaces
+    await db.users.update_one(
+        {"user_id": current_user['user_id']},
+        {"$addToSet": {"assigned_workplaces": workplace['workplace_id']}}
+    )
+    
+    return {"message": f"Successfully joined {workplace['name']}", "workplace": workplace}
+
+@api_router.post("/workplaces/{workplace_id}/regenerate-code")
+async def regenerate_join_code(workplace_id: str, current_user: dict = Depends(get_current_user)):
+    """Regenerate the join code for a workplace (supervisors only)"""
+    workplace = await db.workplaces.find_one({"workplace_id": workplace_id})
+    if not workplace:
+        raise HTTPException(status_code=404, detail="Workplace not found")
+    
+    # Check if user is authorized (supervisor or creator)
+    if current_user['email'] not in workplace.get('supervisor_emails', []) and workplace.get('created_by') != current_user['user_id']:
+        raise HTTPException(status_code=403, detail="Not authorized to regenerate join code")
+    
+    new_code = generate_join_code()
+    while await db.workplaces.find_one({"join_code": new_code}):
+        new_code = generate_join_code()
+    
+    await db.workplaces.update_one({"workplace_id": workplace_id}, {"$set": {"join_code": new_code}})
+    return {"join_code": new_code}
+
+@api_router.post("/workplaces/{workplace_id}/leave")
+async def leave_workplace(workplace_id: str, current_user: dict = Depends(get_current_user)):
+    """Leave a workplace"""
+    await db.users.update_one(
+        {"user_id": current_user['user_id']},
+        {"$pull": {"assigned_workplaces": workplace_id}}
+    )
+    return {"message": "Successfully left workplace"}
 
 @api_router.get("/workplaces/{workplace_id}")
 async def get_workplace(workplace_id: str, current_user: dict = Depends(get_current_user)):
@@ -425,6 +514,23 @@ async def get_workplace(workplace_id: str, current_user: dict = Depends(get_curr
     if not workplace:
         raise HTTPException(status_code=404, detail="Workplace not found")
     return workplace
+
+@api_router.get("/workplaces/{workplace_id}/members")
+async def get_workplace_members(workplace_id: str, current_user: dict = Depends(get_current_user)):
+    """Get all members assigned to a workplace"""
+    workplace = await db.workplaces.find_one({"workplace_id": workplace_id}, {"_id": 0})
+    if not workplace:
+        raise HTTPException(status_code=404, detail="Workplace not found")
+    
+    # Check authorization
+    if current_user['email'] not in workplace.get('supervisor_emails', []) and current_user.get('role') != 'supervisor':
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    members = await db.users.find(
+        {"assigned_workplaces": workplace_id},
+        {"_id": 0, "password_hash": 0}
+    ).to_list(1000)
+    return members
 
 @api_router.put("/workplaces/{workplace_id}")
 async def update_workplace(workplace_id: str, update: WorkplaceUpdate, current_user: dict = Depends(get_current_user)):
@@ -443,6 +549,8 @@ async def delete_workplace(workplace_id: str, current_user: dict = Depends(get_c
     result = await db.workplaces.delete_one({"workplace_id": workplace_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Workplace not found")
+    # Remove from all users' assigned_workplaces
+    await db.users.update_many({}, {"$pull": {"assigned_workplaces": workplace_id}})
     return {"message": "Deleted"}
 
 # ===================== TAKE 5 ROUTES =====================
