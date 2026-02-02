@@ -584,21 +584,20 @@ async def get_supervised_employees(current_user: dict = Depends(get_current_user
     if not workplace_ids:
         return []
     
+    # Use $lookup to avoid N+1 query pattern
     pipeline = [
         {"$match": {"workplace_id": {"$in": workplace_ids}}},
         {"$group": {"_id": "$worker_id", "worker_name": {"$first": "$worker_name"}, "worker_email": {"$first": "$worker_email"}, "total_take5s": {"$sum": 1}, "last_take5": {"$max": "$created_at"}}},
+        {"$lookup": {"from": "users", "localField": "_id", "foreignField": "user_id", "as": "user_data"}},
+        {"$unwind": {"path": "$user_data", "preserveNullAndEmptyArrays": True}},
+        {"$project": {
+            "user_id": "$_id", "worker_name": 1, "worker_email": 1, "total_take5s": 1, "last_take5": 1,
+            "profile_photo": "$user_data.profile_photo", "phone": "$user_data.phone", "_id": 0
+        }},
         {"$sort": {"worker_name": 1}}
     ]
     
-    employees = await db.take5s.aggregate(pipeline).to_list(1000)
-    for emp in employees:
-        user = await db.users.find_one({"user_id": emp['_id']}, {"_id": 0, "profile_photo": 1, "phone": 1, "emergency_contact": 1})
-        emp['user_id'] = emp['_id']
-        emp['profile_photo'] = user.get('profile_photo') if user else None
-        emp['phone'] = user.get('phone') if user else None
-        del emp['_id']
-    
-    return employees
+    return await db.take5s.aggregate(pipeline).to_list(1000)
 
 @api_router.get("/supervisor/employee/{worker_id}/stats")
 async def get_employee_stats(worker_id: str, current_user: dict = Depends(get_current_user)):
@@ -688,19 +687,20 @@ async def get_live_data(current_user: dict = Depends(get_current_user)):
     
     today_take5s = await db.take5s.find({"workplace_id": {"$in": workplace_ids}, "created_at": {"$gte": today_start}}, {"_id": 0}).sort("created_at", -1).to_list(100)
     
+    # Use $lookup to avoid N+1 query pattern
     pipeline = [
         {"$match": {"workplace_id": {"$in": workplace_ids}, "created_at": {"$gte": today_start}}},
         {"$group": {"_id": "$worker_id", "worker_name": {"$first": "$worker_name"}, "today_count": {"$sum": 1}, "last_take5_time": {"$max": "$created_at"}, "shifts_worked": {"$addToSet": "$shift"}}},
+        {"$lookup": {"from": "users", "localField": "_id", "foreignField": "user_id", "as": "user_data"}},
+        {"$unwind": {"path": "$user_data", "preserveNullAndEmptyArrays": True}},
+        {"$project": {
+            "user_id": "$_id", "worker_name": 1, "today_count": 1, "last_take5_time": 1, "shifts_worked": 1,
+            "profile_photo": "$user_data.profile_photo", "_id": 0
+        }},
         {"$sort": {"today_count": -1}}
     ]
     
     employee_stats = await db.take5s.aggregate(pipeline).to_list(100)
-    for emp in employee_stats:
-        user = await db.users.find_one({"user_id": emp['_id']}, {"_id": 0, "profile_photo": 1})
-        emp['user_id'] = emp['_id']
-        emp['profile_photo'] = user.get('profile_photo') if user else None
-        del emp['_id']
-    
     return {"today_take5s": today_take5s, "employee_stats": employee_stats, "current_shift": get_current_shift()}
 
 @api_router.get("/")
