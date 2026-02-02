@@ -606,11 +606,15 @@ export default function NewTake5Page() {
                 </div>
                 <div className="flex gap-3 mt-3">
                   <Button variant="outline" onClick={clearSignature} className="flex-1" data-testid="clear-sig">Clear</Button>
+                  {savedSignature && !signatureData && (
+                    <Button onClick={useSavedSignature} className="flex-1 bg-blue-500 hover:bg-blue-600 text-white" data-testid="use-saved-sig">Use Saved Signature</Button>
+                  )}
                   <Button onClick={() => { if (signatureRef.current && !signatureRef.current.isEmpty()) { setSignatureData(signatureRef.current.toDataURL('image/png')); toast.success('Signature saved'); } else { toast.error('Please sign first'); }}} className="flex-1 bg-slate-900 text-white" data-testid="save-sig">Save Signature</Button>
                 </div>
                 {signatureData && (
                   <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-emerald-700">
-                    <CheckCircle className="w-5 h-5" /><span className="font-medium">Signature saved</span>
+                    <CheckCircle className="w-5 h-5" /><span className="font-medium">Signature ready</span>
+                    <img src={signatureData} alt="Signature" className="h-8 ml-auto border rounded" />
                   </div>
                 )}
               </div>
