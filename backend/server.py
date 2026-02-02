@@ -764,7 +764,20 @@ async def get_compliance_stats(workplace_id: Optional[str] = None, current_user:
 
 @api_router.get("/supervisor/workplaces")
 async def get_supervisor_workplaces(current_user: dict = Depends(get_current_user)):
-    return await db.workplaces.find({"supervisor_emails": current_user['email']}, {"_id": 0}).to_list(1000)
+    """Get workplaces where current user is a supervisor"""
+    workplaces = await db.workplaces.find({
+        "$or": [
+            {"supervisor_emails": current_user['email']},
+            {"created_by": current_user['user_id']}
+        ]
+    }, {"_id": 0}).to_list(1000)
+    
+    # Add member count to each workplace
+    for wp in workplaces:
+        member_count = await db.users.count_documents({"assigned_workplaces": wp['workplace_id']})
+        wp['member_count'] = member_count
+    
+    return workplaces
 
 @api_router.get("/supervisor/employees")
 async def get_supervised_employees(current_user: dict = Depends(get_current_user)):
