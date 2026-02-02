@@ -132,7 +132,7 @@ def generate_join_code():
     """Generate a unique 6-character workplace join code"""
     return ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
 
-app = FastAPI(title="Digital Take 5 Safety App - Elite Edition")
+app = FastAPI(title="Safe 5 - Digital Safety Management")
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer()
 
