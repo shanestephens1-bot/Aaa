@@ -91,6 +91,47 @@ HAZARD_TEMPLATES = {
 # Weather conditions
 WEATHER_OPTIONS = ["clear", "cloudy", "rain", "storm", "windy", "hot", "cold", "dust", "fog"]
 
+# Australian Mining Risk Matrix (5x5)
+RISK_MATRIX = {
+    "likelihood": [
+        {"id": 1, "label": "Rare", "description": "May occur only in exceptional circumstances"},
+        {"id": 2, "label": "Unlikely", "description": "Could occur at some time but not expected"},
+        {"id": 3, "label": "Possible", "description": "Might occur at some time"},
+        {"id": 4, "label": "Likely", "description": "Will probably occur in most circumstances"},
+        {"id": 5, "label": "Almost Certain", "description": "Expected to occur in most circumstances"}
+    ],
+    "consequence": [
+        {"id": 1, "label": "Insignificant", "description": "No injury, low financial loss"},
+        {"id": 2, "label": "Minor", "description": "First aid treatment, medium financial loss"},
+        {"id": 3, "label": "Moderate", "description": "Medical treatment required, high financial loss"},
+        {"id": 4, "label": "Major", "description": "Extensive injuries, major financial loss"},
+        {"id": 5, "label": "Catastrophic", "description": "Death or permanent disability, huge financial loss"}
+    ],
+    "matrix": [
+        # Consequence:  1(Insig)  2(Minor)  3(Mod)   4(Major)  5(Cata)
+        # Likelihood 1 (Rare)
+        ["low", "low", "low", "medium", "medium"],
+        # Likelihood 2 (Unlikely)
+        ["low", "low", "medium", "medium", "high"],
+        # Likelihood 3 (Possible)
+        ["low", "medium", "medium", "high", "high"],
+        # Likelihood 4 (Likely)
+        ["medium", "medium", "high", "high", "extreme"],
+        # Likelihood 5 (Almost Certain)
+        ["medium", "high", "high", "extreme", "extreme"]
+    ],
+    "risk_levels": {
+        "low": {"color": "#10B981", "action": "Manage by routine procedures"},
+        "medium": {"color": "#F59E0B", "action": "Management attention needed, specify responsibility"},
+        "high": {"color": "#EF4444", "action": "Senior management attention needed"},
+        "extreme": {"color": "#7C3AED", "action": "Immediate action required, do not proceed"}
+    }
+}
+
+def generate_join_code():
+    """Generate a unique 6-character workplace join code"""
+    return ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+
 app = FastAPI(title="Digital Take 5 Safety App - Elite Edition")
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer()
