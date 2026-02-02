@@ -164,7 +164,10 @@ export default function SupervisorDashboard() {
           <Card className="lg:col-span-2 bg-white">
             <CardHeader className="border-b flex-row items-center justify-between">
               <CardTitle className="text-lg font-heading uppercase">{selectedEmployee ? selectedEmployee.worker_name : 'Select Worker'}</CardTitle>
-              {selectedEmployee && <Select value={period} onValueChange={changePeriod}><SelectTrigger className="w-32"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="today">Today</SelectItem><SelectItem value="week">Week</SelectItem><SelectItem value="month">Month</SelectItem><SelectItem value="year">Year</SelectItem><SelectItem value="all">All Time</SelectItem></SelectContent></Select>}
+              <div className="flex items-center gap-2">
+                {selectedEmployee && <Button variant="outline" size="sm" onClick={() => navigate(`/employee/${selectedEmployee.user_id}`)} className="gap-2"><ExternalLink className="w-4 h-4" />Full Profile</Button>}
+                {selectedEmployee && <Select value={period} onValueChange={changePeriod}><SelectTrigger className="w-32"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="today">Today</SelectItem><SelectItem value="week">Week</SelectItem><SelectItem value="month">Month</SelectItem><SelectItem value="year">Year</SelectItem><SelectItem value="all">All Time</SelectItem></SelectContent></Select>}
+              </div>
             </CardHeader>
             <CardContent className="p-6">
               {!selectedEmployee ? <div className="text-center text-slate-500 py-8"><User className="w-16 h-16 text-slate-300 mx-auto mb-4" /><p>Select a worker</p></div> : (
