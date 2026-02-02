@@ -20,57 +20,105 @@ Build an app that will replace physical Take 5s from mine sites and makes it dig
 - Customizable workplaces with configurable supervisor emails
 - Permanent storage of all Take 5s for legal compliance
 
-## What's Been Implemented (Feb 2, 2026)
+## What's Been Implemented
 
-### Authentication & Users
+### Feb 2, 2026 - Latest Updates
+- ✅ **Workplace Join Code System**
+  - Workplaces now generate a 6-character alphanumeric join code (e.g., "ABC123")
+  - Supervisors can view, copy, and regenerate join codes
+  - Workers join workplaces by entering the code
+  - Workers can only submit Take 5s to workplaces they've joined
+  - Workers can leave workplaces they've joined
+  - Proper validation: duplicate joins rejected, invalid codes rejected
+
+- ✅ **Employee Profile View**
+  - Supervisors can click on any employee in their dashboard
+  - View detailed stats: today/week/month/year/all-time Take 5 counts
+  - View risk distribution per employee
+  - "Full Profile" button navigates to dedicated employee page
+  - Full Take 5 history for each employee
+
+- ✅ **Australian Mining Risk Matrix (5×5)**
+  - Accessible via "View Risk Matrix" button on Step 3 (ASSESS) of Take 5 form
+  - Shows LIKELIHOOD × CONSEQUENCE matrix
+  - Color-coded: Low (green), Medium (amber), High (red), Extreme (purple)
+  - Includes action descriptions for each risk level
+
+- ✅ **Dashboard Stats Bug Fix**
+  - Dashboard now shows user-specific counts only
+  - New users start with 0 for all counters
+  - Stats: my_take5s, my_today, my_week, workplace_count
+
+### Previous Implementation
 - ✅ JWT-based authentication with self-registration
 - ✅ Worker and Supervisor role system
 - ✅ Profile photos for employees
-- ✅ User profile management
-
-### Workplace Management
-- ✅ CRUD functionality for workplaces
-- ✅ Industry type selection (Mining, Construction, Oil & Gas, General)
-- ✅ Customizable supervisor emails per workplace
-- ✅ Emergency contact numbers
-
-### Take 5 Form (SLAM Methodology)
-- ✅ **Step 1 - STOP**: Workplace selection, shift detection, task description, location, crew name, photo upload
-- ✅ **Step 2 - LOOK**: Weather conditions (7 options), PPE checklist (10 items), Fit for Work declaration
-- ✅ **Step 3 - ASSESS**: Hazard templates by industry, custom hazard entry, control measures, risk rating
-- ✅ **Step 4 - MANAGE**: Summary review, digital signature canvas, submission
-
-### Dashboards
-- ✅ Worker dashboard with personal stats and recent Take 5s
-- ✅ Supervisor dashboard with:
-  - Live activity feed (today's submissions)
-  - Employee list with stats (today/week/month/year/all-time)
-  - Shift breakdown (Day/Afternoon/Night)
-  - Risk distribution overview
-  - Per-employee Take 5 history
-  - Compliance score
-
-### Backend API
-- ✅ All CRUD endpoints for users, workplaces, Take 5s
-- ✅ Statistics endpoints (dashboard, shifts, trends, compliance)
-- ✅ Supervisor-specific endpoints (employees, live data, employee stats)
-- ✅ Configuration endpoints (PPE options, hazard templates, weather options, shifts)
-
-### Email Integration
-- ✅ Resend API integration for automatic supervisor notifications
-- ✅ Professional HTML email template with full Take 5 details
-
-### Tech Stack
-- **Frontend**: React, Tailwind CSS, Shadcn/UI, react-signature-canvas
-- **Backend**: FastAPI, MongoDB (motor async driver)
-- **Email**: Resend API
-- **Auth**: JWT tokens with bcrypt
+- ✅ SLAM methodology 4-step Take 5 form
+- ✅ PPE checklist (10 items), Weather conditions (7 options)
+- ✅ Hazard templates by industry with custom entry option
+- ✅ Digital signature canvas
+- ✅ Photo upload for work area
+- ✅ Email notifications via Resend API
+- ✅ Supervisor dashboard with live activity feed
+- ✅ Shift breakdown (Day/Afternoon/Night)
+- ✅ Risk distribution analytics
 
 ## Test Results (Feb 2, 2026)
-- Backend: **100% pass rate** (38/38 tests)
-- Frontend: **95% pass rate**
-- All SLAM steps verified working
-- Supervisor dashboard verified working
+- Backend: **100% pass rate** (22/22 tests)
+- Frontend: **100% pass rate**
+- All new features verified working
+
+## Architecture
+
+```
+/app/
+├── backend/
+│   ├── .env (MONGO_URL, DB_NAME, RESEND_API_KEY, JWT_SECRET)
+│   ├── requirements.txt
+│   └── server.py (FastAPI - all API endpoints)
+├── frontend/
+│   ├── .env (REACT_APP_BACKEND_URL)
+│   ├── package.json
+│   └── src/
+│       ├── App.js (Routing)
+│       ├── components/
+│       │   └── RiskMatrixModal.js (5x5 Risk Matrix)
+│       ├── contexts/AuthContext.js
+│       └── pages/
+│           ├── LoginPage.js
+│           ├── RegisterPage.js
+│           ├── DashboardPage.js (user-specific stats)
+│           ├── NewTake5Page.js (4-step SLAM wizard + Risk Matrix)
+│           ├── Take5DetailPage.js
+│           ├── WorkplacesPage.js (Join codes, Join workplace)
+│           ├── SupervisorDashboard.js (My Sites, Employee view)
+│           ├── EmployeeProfilePage.js (Individual employee stats)
+│           └── ProfilePage.js
+└── memory/
+    └── PRD.md
+```
+
+## Key API Endpoints
+
+### Workplace Join Code System
+- `POST /api/workplaces` - Create workplace (generates join_code)
+- `POST /api/workplaces/join` - Join workplace with code
+- `POST /api/workplaces/{id}/regenerate-code` - Regenerate join code
+- `POST /api/workplaces/{id}/leave` - Leave workplace
+- `GET /api/workplaces/my` - Get user's joined workplaces
+
+### Employee Management
+- `GET /api/supervisor/employee/{id}/stats` - Get employee stats
+- `GET /api/supervisor/employees` - List all employees under supervisor
+- `GET /api/workplaces/{id}/members` - Get workplace members
+
+### Configuration
+- `GET /api/config/risk-matrix` - Australian 5x5 Risk Matrix
+
+## Database Schema
+- **users**: `{ user_id, email, password_hash, full_name, role, profile_photo, assigned_workplaces: [workplace_id] }`
+- **workplaces**: `{ workplace_id, name, location, industry_type, supervisor_emails, join_code, member_count }`
+- **take5s**: `{ take5_id, worker_id, workplace_id, hazards, ppe_worn, weather_conditions, shift, signature_data, ... }`
 
 ## Prioritized Backlog
 
@@ -86,36 +134,3 @@ Build an app that will replace physical Take 5s from mine sites and makes it dig
 ### P3 (Nice to Have)
 - [ ] Voice-to-text for hazard descriptions
 - [ ] QR code check-in at work sites
-- [ ] Emergency contacts section
-
-## Architecture
-
-```
-/app/
-├── backend/
-│   ├── .env (MONGO_URL, DB_NAME, RESEND_API_KEY, JWT_SECRET)
-│   ├── requirements.txt
-│   └── server.py (FastAPI - all API endpoints)
-├── frontend/
-│   ├── .env (REACT_APP_BACKEND_URL)
-│   ├── package.json
-│   └── src/
-│       ├── App.js (Routing)
-│       ├── contexts/AuthContext.js
-│       └── pages/
-│           ├── LoginPage.js
-│           ├── RegisterPage.js
-│           ├── DashboardPage.js
-│           ├── NewTake5Page.js (4-step SLAM wizard)
-│           ├── Take5DetailPage.js
-│           ├── WorkplacesPage.js
-│           ├── SupervisorDashboard.js
-│           └── ProfilePage.js
-└── memory/
-    └── PRD.md
-```
-
-## Key Database Collections
-- **users**: `{ user_id, email, password_hash, full_name, role, profile_photo, ... }`
-- **workplaces**: `{ workplace_id, name, location, industry_type, supervisor_emails, ... }`
-- **take5s**: `{ take5_id, worker_id, workplace_id, hazards, ppe_worn, weather_conditions, shift, signature_data, ... }`
