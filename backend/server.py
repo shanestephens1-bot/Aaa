@@ -394,6 +394,11 @@ async def get_weather_options():
 async def get_shifts():
     return {"shifts": SHIFTS, "current_shift": get_current_shift()}
 
+@api_router.get("/config/risk-matrix")
+async def get_risk_matrix():
+    """Get the Australian Mining 5x5 Risk Matrix"""
+    return RISK_MATRIX
+
 # ===================== WORKPLACE ROUTES =====================
 
 @api_router.post("/workplaces")
