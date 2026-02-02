@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { Shield, Plus, ClipboardCheck, AlertTriangle, Building2, LogOut, Calendar, MapPin, ChevronRight, Settings, User } from 'lucide-react';
+import { Shield, Plus, ClipboardCheck, AlertTriangle, Building2, LogOut, Calendar, ChevronRight, Settings, User, Truck, HelpCircle, History, FileText } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -17,192 +17,197 @@ export default function DashboardPage() {
   const [recentTake5s, setRecentTake5s] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     try {
       const headers = getAuthHeaders();
-      const [statsRes, take5sRes] = await Promise.all([
+      const [statsRes, summaryRes, take5sRes] = await Promise.all([
         axios.get(`${API}/stats/dashboard`, { headers }),
+        axios.get(`${API}/stats/summary`, { headers }),
         axios.get(`${API}/take5/my`, { headers })
       ]);
-      setStats(statsRes.data);
+      setStats({ ...statsRes.data, ...summaryRes.data });
       setRecentTake5s(take5sRes.data.slice(0, 5));
     } catch (error) {
-      toast.error('Failed to load dashboard data');
+      toast.error('Failed to load dashboard');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogout = () => { logout(); toast.success('Logged out successfully'); };
+  const handleLogout = () => { logout(); toast.success('Logged out'); };
 
   const getRiskBadge = (risk) => {
     const styles = {
-      low: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      medium: 'bg-amber-100 text-amber-800 border-amber-200',
-      high: 'bg-red-100 text-red-800 border-red-200'
+      low: 'bg-emerald-100 text-emerald-800',
+      medium: 'bg-amber-100 text-amber-800',
+      high: 'bg-red-100 text-red-800',
+      extreme: 'bg-purple-100 text-purple-800'
     };
-    return <Badge className={`${styles[risk]} uppercase font-bold text-xs`} data-testid={`risk-badge-${risk}`}>{risk}</Badge>;
+    return <Badge className={styles[risk]}>{risk}</Badge>;
   };
 
   const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(dateString).toLocaleDateString('en-AU', {
+      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+    });
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
         <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background" data-testid="dashboard-page">
-      <header className="bg-slate-900 text-white sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-amber-500 rounded-sm flex items-center justify-center">
-                <Shield className="w-6 h-6 text-slate-900" />
-              </div>
-              <span className="font-heading text-xl font-bold tracking-tight">SAFE 5</span>
+    <div className="min-h-screen bg-slate-100" data-testid="dashboard-page">
+      {/* Header */}
+      <header className="bg-slate-900 text-white sticky top-0 z-50 shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-amber-500 rounded flex items-center justify-center">
+              <Shield className="w-6 h-6 text-slate-900" />
             </div>
-            <nav className="hidden md:flex items-center gap-6">
-              <Link to="/dashboard" className="text-white font-medium hover:text-amber-500 transition-colors" data-testid="nav-dashboard">Dashboard</Link>
-              {user?.role === 'supervisor' && (
-                <Link to="/supervisor" className="text-slate-300 hover:text-amber-500 transition-colors" data-testid="nav-supervisor">Supervisor View</Link>
-              )}
-              <Link to="/workplaces" className="text-slate-300 hover:text-amber-500 transition-colors" data-testid="nav-workplaces">Workplaces</Link>
-            </nav>
-            <div className="flex items-center gap-4">
-              <Link to="/profile" className="flex items-center gap-2 hover:opacity-80" data-testid="profile-link">
-                <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center overflow-hidden">
-                  {user?.profile_photo ? (
-                    <img src={user.profile_photo} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <User className="w-4 h-4 text-slate-400" />
-                  )}
-                </div>
-                <div className="hidden sm:block text-right">
-                  <p className="text-sm font-medium">{user?.full_name}</p>
-                  <p className="text-xs text-slate-400 capitalize">{user?.role || 'Worker'}</p>
-                </div>
-              </Link>
-              <Button variant="ghost" size="icon" onClick={handleLogout} className="text-slate-300 hover:text-white hover:bg-slate-800" data-testid="logout-button">
-                <LogOut className="w-5 h-5" />
-              </Button>
-            </div>
+            <span className="font-heading text-xl font-bold tracking-tight">SAFE 5</span>
+          </div>
+          <nav className="hidden md:flex items-center gap-6">
+            <Link to="/dashboard" className="text-white font-medium">Dashboard</Link>
+            {user?.role === 'supervisor' && <Link to="/supervisor" className="text-slate-400 hover:text-white">Supervisor</Link>}
+            <Link to="/workplaces" className="text-slate-400 hover:text-white">Workplaces</Link>
+            <Link to="/history" className="text-slate-400 hover:text-white">History</Link>
+            <Link to="/help" className="text-slate-400 hover:text-white">Help</Link>
+          </nav>
+          <div className="flex items-center gap-3">
+            <Link to="/settings"><Button variant="ghost" size="icon" className="text-slate-400 hover:text-white"><Settings className="w-5 h-5" /></Button></Link>
+            <Link to="/profile"><Button variant="ghost" size="icon" className="text-slate-400 hover:text-white"><User className="w-5 h-5" /></Button></Link>
+            <Button variant="ghost" size="icon" onClick={handleLogout} className="text-slate-400 hover:text-white"><LogOut className="w-5 h-5" /></Button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="font-heading text-4xl font-bold text-slate-900 uppercase tracking-tight" data-testid="dashboard-title">Dashboard</h1>
-          <p className="text-slate-600 mt-1">Welcome back, {user?.full_name}</p>
+      <main className="max-w-7xl mx-auto px-4 py-6">
+        {/* Welcome */}
+        <div className="mb-6">
+          <h1 className="font-heading text-3xl font-bold text-slate-900 uppercase">Welcome, {user?.full_name?.split(' ')[0]}</h1>
+          <p className="text-slate-600">What would you like to do today?</p>
         </div>
 
-        <div className="mb-8">
-          <Button onClick={() => navigate('/take5/new')} className="btn-primary h-14 px-8 text-lg gap-3" data-testid="new-take5-button">
-            <Plus className="w-6 h-6" />New Take 5
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          <Button onClick={() => navigate('/take5/new')} className="h-24 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-lg flex-col gap-2" data-testid="new-take5-btn">
+            <ClipboardCheck className="w-8 h-8" />
+            New Take 5 / Good to Go
+          </Button>
+          <Button onClick={() => navigate('/prestart/new')} className="h-24 bg-blue-500 hover:bg-blue-600 text-white font-bold text-lg flex-col gap-2" data-testid="new-prestart-btn">
+            <Truck className="w-8 h-8" />
+            New Pre-Start
+          </Button>
+          <Button onClick={() => navigate('/hazard/new')} className="h-24 bg-orange-500 hover:bg-orange-600 text-white font-bold text-lg flex-col gap-2" data-testid="new-hazard-btn">
+            <AlertTriangle className="w-8 h-8" />
+            Report Hazard
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Card className="tactical-border" data-testid="stat-my-take5s">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+          <Card className="bg-white" data-testid="stat-take5s">
+            <CardContent className="pt-4">
+              <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">My Take 5s</p>
-                  <p className="text-4xl font-bold text-slate-900 font-heading mt-2">{stats?.my_take5s || 0}</p>
+                  <p className="text-xs font-bold uppercase text-slate-500">Take 5s</p>
+                  <p className="text-3xl font-bold text-slate-900">{stats?.take5s?.total || 0}</p>
+                  <p className="text-xs text-emerald-600">+{stats?.take5s?.today || 0} today</p>
                 </div>
-                <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
-                  <ClipboardCheck className="w-6 h-6 text-amber-600" />
-                </div>
+                <ClipboardCheck className="w-8 h-8 text-amber-500" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="tactical-border" data-testid="stat-today-take5s">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
+          <Card className="bg-white" data-testid="stat-prestarts">
+            <CardContent className="pt-4">
+              <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">Today</p>
-                  <p className="text-4xl font-bold text-slate-900 font-heading mt-2">{stats?.my_today || 0}</p>
+                  <p className="text-xs font-bold uppercase text-slate-500">Pre-Starts</p>
+                  <p className="text-3xl font-bold text-slate-900">{stats?.prestarts?.total || 0}</p>
+                  <p className="text-xs text-emerald-600">+{stats?.prestarts?.today || 0} today</p>
                 </div>
-                <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
-                  <Calendar className="w-6 h-6 text-emerald-600" />
-                </div>
+                <Truck className="w-8 h-8 text-blue-500" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="tactical-border" data-testid="stat-workplaces">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
+          <Card className="bg-white" data-testid="stat-hazards">
+            <CardContent className="pt-4">
+              <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">My Sites</p>
-                  <p className="text-4xl font-bold text-slate-900 font-heading mt-2">{stats?.workplace_count || 0}</p>
+                  <p className="text-xs font-bold uppercase text-slate-500">Hazards</p>
+                  <p className="text-3xl font-bold text-slate-900">{stats?.hazard_observations?.total || 0}</p>
+                  <p className="text-xs text-amber-600">{stats?.hazard_observations?.open || 0} open</p>
                 </div>
-                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <Building2 className="w-6 h-6 text-blue-600" />
-                </div>
+                <AlertTriangle className="w-8 h-8 text-orange-500" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="tactical-border" data-testid="stat-high-risk">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between">
+          <Card className="bg-white" data-testid="stat-sites">
+            <CardContent className="pt-4">
+              <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-sm font-bold uppercase text-slate-500 tracking-wide">High Risk</p>
-                  <p className="text-4xl font-bold text-red-600 font-heading mt-2">{stats?.risk_distribution?.high || 0}</p>
+                  <p className="text-xs font-bold uppercase text-slate-500">My Sites</p>
+                  <p className="text-3xl font-bold text-slate-900">{stats?.workplaces || 0}</p>
                 </div>
-                <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-600" />
+                <Building2 className="w-8 h-8 text-purple-500" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white" data-testid="stat-week">
+            <CardContent className="pt-4">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="text-xs font-bold uppercase text-slate-500">This Week</p>
+                  <p className="text-3xl font-bold text-slate-900">{stats?.take5s?.week || 0}</p>
+                  <p className="text-xs text-slate-500">Take 5s</p>
                 </div>
+                <Calendar className="w-8 h-8 text-emerald-500" />
               </div>
             </CardContent>
           </Card>
         </div>
 
-        <Card className="border-slate-200" data-testid="recent-take5s-card">
-          <CardHeader className="border-b border-slate-200">
-            <CardTitle className="font-heading text-2xl uppercase tracking-tight flex items-center gap-3">
-              <ClipboardCheck className="w-6 h-6 text-amber-500" />Recent Take 5s
-            </CardTitle>
+        {/* Recent Take 5s */}
+        <Card className="bg-white" data-testid="recent-take5s">
+          <CardHeader className="border-b flex-row items-center justify-between">
+            <CardTitle className="font-heading text-lg uppercase">Recent Take 5s</CardTitle>
+            <Link to="/history"><Button variant="ghost" size="sm" className="gap-1">View All<ChevronRight className="w-4 h-4" /></Button></Link>
           </CardHeader>
           <CardContent className="p-0">
             {recentTake5s.length === 0 ? (
-              <div className="p-8 text-center">
-                <ClipboardCheck className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                <p className="text-slate-600 mb-4">No Take 5s completed yet</p>
-                <Button onClick={() => navigate('/take5/new')} className="btn-primary" data-testid="empty-state-new-take5">Complete Your First Take 5</Button>
+              <div className="p-8 text-center text-slate-500">
+                <ClipboardCheck className="w-12 h-12 mx-auto mb-4 text-slate-300" />
+                <p>No Take 5s yet. Complete your first one!</p>
+                <Button onClick={() => navigate('/take5/new')} className="mt-4 bg-amber-500 text-slate-900">New Take 5</Button>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y">
                 {recentTake5s.map((take5) => (
-                  <Link key={take5.take5_id} to={`/take5/${take5.take5_id}`} className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors group" data-testid={`take5-item-${take5.take5_id}`}>
+                  <Link key={take5.take5_id} to={`/take5/${take5.take5_id}`} className="flex items-center justify-between p-4 hover:bg-slate-50">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center group-hover:bg-amber-100 transition-colors">
-                        <ClipboardCheck className="w-5 h-5 text-slate-600 group-hover:text-amber-600" />
+                      <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                        <ClipboardCheck className="w-5 h-5 text-amber-600" />
                       </div>
                       <div>
-                        <p className="font-semibold text-slate-900">{take5.task_description}</p>
-                        <div className="flex items-center gap-3 text-sm text-slate-500 mt-1">
-                          <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{take5.workplace_name}</span>
-                          <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{formatDate(take5.created_at)}</span>
-                        </div>
+                        <p className="font-medium text-slate-900">{take5.task_description || 'Take 5 Submission'}</p>
+                        <p className="text-sm text-slate-500">{take5.workplace_name}</p>
+                        <p className="text-xs text-slate-400">{formatDate(take5.created_at)}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       {getRiskBadge(take5.overall_risk_rating)}
-                      <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-amber-500 transition-colors" />
+                      <ChevronRight className="w-5 h-5 text-slate-400" />
                     </div>
                   </Link>
                 ))}
@@ -211,34 +216,37 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Link to="/workplaces" data-testid="manage-workplaces-link">
-            <Card className="hover:border-amber-500 hover:shadow-md transition-all cursor-pointer h-full">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center">
-                    <Settings className="w-6 h-6 text-slate-600" />
-                  </div>
-                  <div>
-                    <p className="font-heading text-lg font-bold text-slate-900 uppercase">Manage Workplaces</p>
-                    <p className="text-sm text-slate-500">Configure supervisor emails and locations</p>
-                  </div>
-                </div>
+        {/* Quick Links */}
+        <div className="grid md:grid-cols-4 gap-4 mt-6">
+          <Link to="/workplaces">
+            <Card className="bg-white hover:shadow-md transition-shadow cursor-pointer">
+              <CardContent className="py-4 flex items-center gap-3">
+                <Building2 className="w-6 h-6 text-purple-500" />
+                <span className="font-medium">Manage Workplaces</span>
               </CardContent>
             </Card>
           </Link>
-          <Link to="/take5/new" data-testid="start-take5-link">
-            <Card className="hover:border-amber-500 hover:shadow-md transition-all cursor-pointer h-full bg-amber-50 border-amber-200">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center">
-                    <Plus className="w-6 h-6 text-slate-900" />
-                  </div>
-                  <div>
-                    <p className="font-heading text-lg font-bold text-slate-900 uppercase">Start Take 5</p>
-                    <p className="text-sm text-slate-600">Begin a new safety assessment</p>
-                  </div>
-                </div>
+          <Link to="/history">
+            <Card className="bg-white hover:shadow-md transition-shadow cursor-pointer">
+              <CardContent className="py-4 flex items-center gap-3">
+                <History className="w-6 h-6 text-blue-500" />
+                <span className="font-medium">View History</span>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link to="/settings">
+            <Card className="bg-white hover:shadow-md transition-shadow cursor-pointer">
+              <CardContent className="py-4 flex items-center gap-3">
+                <Settings className="w-6 h-6 text-slate-500" />
+                <span className="font-medium">Account Settings</span>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link to="/help">
+            <Card className="bg-white hover:shadow-md transition-shadow cursor-pointer">
+              <CardContent className="py-4 flex items-center gap-3">
+                <HelpCircle className="w-6 h-6 text-amber-500" />
+                <span className="font-medium">Help & Support</span>
               </CardContent>
             </Card>
           </Link>
