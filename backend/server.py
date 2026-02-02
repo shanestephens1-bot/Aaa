@@ -557,6 +557,24 @@ async def update_profile(update: UserUpdate, current_user: dict = Depends(get_cu
     updated = await db.users.find_one({"user_id": current_user['user_id']}, {"_id": 0})
     return {k: v for k, v in updated.items() if k != 'password_hash'}
 
+@api_router.put("/auth/change-password")
+async def change_password(request: ChangePassword, current_user: dict = Depends(get_current_user)):
+    # Verify current password
+    user = await db.users.find_one({"user_id": current_user['user_id']})
+    if not verify_password(request.current_password, user['password_hash']):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    
+    # Update password
+    new_hash = hash_password(request.new_password)
+    await db.users.update_one({"user_id": current_user['user_id']}, {"$set": {"password_hash": new_hash}})
+    return {"message": "Password changed successfully"}
+
+@api_router.put("/auth/saved-signature")
+async def save_signature(signature_data: str = None, current_user: dict = Depends(get_current_user)):
+    """Save or update user's signature for quick signing"""
+    await db.users.update_one({"user_id": current_user['user_id']}, {"$set": {"saved_signature": signature_data}})
+    return {"message": "Signature saved"}
+
 # ===================== CONFIG ROUTES =====================
 
 @api_router.get("/config/ppe-options")
