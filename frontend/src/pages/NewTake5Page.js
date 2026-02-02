@@ -658,10 +658,14 @@ export default function NewTake5Page() {
           <DialogHeader>
             <DialogTitle className="font-heading text-2xl uppercase flex items-center gap-2">
               <Grid3X3 className="w-6 h-6 text-orange-500" />
-              Australian Mining Risk Matrix (5×5)
+              Select Risk Level
             </DialogTitle>
           </DialogHeader>
-          <RiskMatrixModal onClose={() => setShowRiskMatrix(false)} />
+          <RiskMatrixModal 
+            onSelect={handleRiskMatrixSelect} 
+            selectedRisk={riskMatrixSelection}
+            onClose={() => setShowRiskMatrix(false)} 
+          />
         </DialogContent>
       </Dialog>
     </div>
