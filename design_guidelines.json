@@ -1,0 +1,179 @@
+{
+  "design_system": {
+    "name": "Titan Safety System",
+    "description": "A high-contrast, industrial-grade design system optimized for outdoor visibility and safety compliance.",
+    "theme_strategy": {
+      "primary_mode": "light",
+      "rationale": "Light mode provides superior contrast in bright outdoor mining environments. Dark mode is secondary for low-light shifts.",
+      "emotional_tone": "Reliable, Tactical, Efficient, Industrial",
+      "archetype": "The Performance Pro (Tactical Safety)"
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Barlow Condensed, sans-serif",
+        "body": "Inter, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-4xl md:text-5xl font-bold tracking-tight uppercase",
+        "h2": "text-3xl md:text-4xl font-bold tracking-tight uppercase",
+        "h3": "text-2xl md:text-3xl font-semibold tracking-tight",
+        "body_lg": "text-lg leading-relaxed",
+        "body_base": "text-base leading-relaxed",
+        "caption": "text-sm font-medium tracking-wide uppercase text-muted-foreground"
+      },
+      "imports": [
+        "@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap');"
+      ]
+    },
+    "colors": {
+      "palette": {
+        "primary": {
+          "DEFAULT": "#F59E0B",
+          "foreground": "#0F172A",
+          "description": "Industrial Amber - Used for primary actions, alerts, and active states. High visibility."
+        },
+        "secondary": {
+          "DEFAULT": "#0F172A",
+          "foreground": "#F8FAFC",
+          "description": "Slate 900 - Used for structure, headers, and strong contrast elements."
+        },
+        "background": {
+          "DEFAULT": "#F8FAFC",
+          "dark": "#020617",
+          "description": "Slate 50 - Reduces glare compared to pure white, but maintains high contrast."
+        },
+        "surface": {
+          "DEFAULT": "#FFFFFF",
+          "dark": "#0F172A",
+          "description": "Pure white for cards to separate from background."
+        },
+        "muted": {
+          "DEFAULT": "#E2E8F0",
+          "foreground": "#64748B"
+        },
+        "accent": {
+          "DEFAULT": "#F1F5F9",
+          "foreground": "#0F172A"
+        },
+        "destructive": {
+          "DEFAULT": "#EF4444",
+          "foreground": "#FFFFFF"
+        },
+        "success": {
+          "DEFAULT": "#10B981",
+          "foreground": "#FFFFFF"
+        }
+      },
+      "gradients": {
+        "tactical_overlay": "linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.8) 100%)"
+      }
+    },
+    "layout": {
+      "spacing": {
+        "container_padding": "p-4 md:p-6 lg:p-8",
+        "section_gap": "gap-6 md:gap-8",
+        "touch_target": "min-h-[48px]"
+      },
+      "grid_strategy": {
+        "dashboard": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4",
+        "form": "max-w-2xl mx-auto space-y-6"
+      },
+      "border_radius": {
+        "default": "rounded-md",
+        "button": "rounded-sm",
+        "card": "rounded-lg"
+      }
+    },
+    "components": {
+      "buttons": {
+        "primary": "bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-6 font-bold uppercase tracking-wide shadow-sm",
+        "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/90 h-12 px-6 font-semibold shadow-sm",
+        "outline": "border-2 border-input bg-background hover:bg-accent hover:text-accent-foreground h-12 px-6 font-semibold",
+        "ghost": "hover:bg-accent hover:text-accent-foreground h-12 px-4"
+      },
+      "cards": {
+        "base": "bg-card text-card-foreground rounded-lg border border-border shadow-sm",
+        "interactive": "hover:border-primary/50 hover:shadow-md transition-all duration-200 cursor-pointer"
+      },
+      "inputs": {
+        "base": "h-12 bg-background border-input focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary",
+        "label": "text-sm font-bold uppercase text-muted-foreground mb-2 block"
+      },
+      "status_badges": {
+        "safe": "bg-emerald-100 text-emerald-800 border-emerald-200",
+        "caution": "bg-amber-100 text-amber-800 border-amber-200",
+        "danger": "bg-red-100 text-red-800 border-red-200"
+      }
+    },
+    "visual_enhancers": {
+      "shadows": {
+        "hard": "4px 4px 0px 0px rgba(15, 23, 42, 0.1)",
+        "soft": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)"
+      },
+      "textures": {
+        "noise": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")"
+      }
+    },
+    "assets": {
+      "icons": {
+        "library": "lucide-react",
+        "style": "Stroke width 2px, 24x24px default"
+      },
+      "images": {
+        "login_bg": "https://images.unsplash.com/photo-1672187493247-52c3084c9785?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "worker_hero": "https://images.unsplash.com/photo-1603516270950-26e4f5004ffd?crop=entropy&cs=srgb&fm=jpg&q=85",
+        "safety_vest": "https://images.unsplash.com/photo-1622612017516-54223966d2cd?crop=entropy&cs=srgb&fm=jpg&q=85"
+      }
+    }
+  },
+  "implementation_guide": {
+    "global_css_rules": [
+      "html { scroll-behavior: smooth; }",
+      "body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #0F172A; }",
+      "h1, h2, h3, h4, h5, h6 { font-family: 'Barlow Condensed', sans-serif; }",
+      ".tactical-border { border: 1px solid #E2E8F0; border-left: 4px solid #F59E0B; }"
+    ],
+    "tailwind_config_updates": {
+      "fontFamily": {
+        "sans": ["Inter", "sans-serif"],
+        "heading": ["Barlow Condensed", "sans-serif"]
+      },
+      "colors": {
+        "primary": "#F59E0B",
+        "primary-foreground": "#0F172A",
+        "secondary": "#0F172A",
+        "secondary-foreground": "#F8FAFC"
+      }
+    },
+    "component_instructions": {
+      "Take5Form": {
+        "structure": "Wizard-style multi-step form (Step 1: Details, Step 2: Hazards, Step 3: Controls, Step 4: Risk Rating, Step 5: Sign & Submit)",
+        "features": [
+          "Large touch targets for checkboxes",
+          "Photo upload with preview",
+          "Canvas signature pad (react-signature-canvas)",
+          "Auto-save draft functionality"
+        ]
+      },
+      "Dashboard": {
+        "layout": "Bento grid layout",
+        "widgets": [
+          "Recent Take 5s (List)",
+          "Safety Stats (Cards)",
+          "Quick Actions (New Take 5 Button)"
+        ]
+      }
+    }
+  },
+  "universal_guidelines": [
+    "Use 'Barlow Condensed' for all headings to give that industrial safety look.",
+    "Ensure all buttons have a minimum height of 48px for ease of use with gloves.",
+    "Use high-contrast borders (slate-200 or slate-300) for inputs and cards.",
+    "Avoid gradients for backgrounds; use solid colors or subtle noise textures.",
+    "Interactive elements must have clear hover and active states (darken by 10%).",
+    "Forms should be single-column on mobile devices.",
+    "Use 'Sonner' for toast notifications (success/error feedback).",
+    "All critical actions (Submit, Delete) must have a confirmation dialog."
+  ]
+}
