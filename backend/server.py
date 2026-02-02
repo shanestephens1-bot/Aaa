@@ -195,6 +195,7 @@ class Take5Create(BaseModel):
     location_detail: str
     hazards: List[HazardItem]
     overall_risk_rating: str
+    risk_matrix_selection: Optional[dict] = None  # {likelihood: int, consequence: int, risk_level: str}
     signature_data: str
     photo_data: Optional[str] = None
     weather_conditions: Optional[List[str]] = []
@@ -225,6 +226,181 @@ class Take5Response(BaseModel):
     additional_notes: Optional[str]
     created_at: str
     status: str
+
+# Pre-Start Vehicle Types
+VEHICLE_TYPES = {
+    "light_vehicle": {"label": "Light Vehicle (Ute/4WD)", "category": "light"},
+    "forklift": {"label": "Forklift", "category": "forklift"},
+    "truck": {"label": "Truck/Haul Truck", "category": "heavy"},
+    "telehandler": {"label": "Telehandler", "category": "heavy"},
+    "excavator": {"label": "Excavator", "category": "heavy"},
+    "loader": {"label": "Loader (Front End/Skid Steer)", "category": "heavy"},
+    "crane": {"label": "Crane (Mobile/Tower)", "category": "crane"},
+    "grader": {"label": "Grader", "category": "heavy"},
+    "dozer": {"label": "Dozer/Bulldozer", "category": "heavy"},
+    "roller": {"label": "Roller/Compactor", "category": "heavy"},
+    "water_cart": {"label": "Water Cart", "category": "heavy"},
+    "service_truck": {"label": "Service Truck", "category": "heavy"},
+    "bus": {"label": "Bus/Personnel Carrier", "category": "light"},
+    "elevated_work_platform": {"label": "EWP/Scissor Lift/Boom Lift", "category": "ewp"},
+    "drill_rig": {"label": "Drill Rig", "category": "drilling"},
+    "generator": {"label": "Generator/Compressor", "category": "equipment"},
+    "pump": {"label": "Pump/Dewatering", "category": "equipment"},
+    "welder": {"label": "Welder/Welding Equipment", "category": "equipment"}
+}
+
+# Pre-Start Checklist Items by Vehicle Category
+PRESTART_CHECKLISTS = {
+    "light": [
+        {"id": "lights", "label": "Lights (head, tail, indicators, hazards)"},
+        {"id": "tyres", "label": "Tyres (condition, pressure, wear)"},
+        {"id": "brakes", "label": "Brakes (service, park brake)"},
+        {"id": "steering", "label": "Steering (condition, play)"},
+        {"id": "mirrors", "label": "Mirrors (condition, adjustment)"},
+        {"id": "windscreen", "label": "Windscreen (cracks, wipers, washer)"},
+        {"id": "seatbelts", "label": "Seatbelts (condition, operation)"},
+        {"id": "horn", "label": "Horn (operation)"},
+        {"id": "fluids", "label": "Fluids (oil, coolant, fuel)"},
+        {"id": "fire_extinguisher", "label": "Fire Extinguisher (present, tagged)"},
+        {"id": "first_aid", "label": "First Aid Kit"},
+        {"id": "uhf_radio", "label": "UHF Radio (operation)"},
+        {"id": "reverse_alarm", "label": "Reverse Alarm/Camera"},
+        {"id": "body_damage", "label": "Body Condition (no damage)"},
+        {"id": "leaks", "label": "No Fluid Leaks"}
+    ],
+    "forklift": [
+        {"id": "forks", "label": "Forks (condition, wear, cracks)"},
+        {"id": "mast", "label": "Mast (lift, tilt, side shift)"},
+        {"id": "chains", "label": "Chains (condition, lubrication)"},
+        {"id": "hydraulics", "label": "Hydraulics (leaks, operation)"},
+        {"id": "tyres", "label": "Tyres/Wheels (condition)"},
+        {"id": "brakes", "label": "Brakes (service, park)"},
+        {"id": "steering", "label": "Steering (condition)"},
+        {"id": "lights", "label": "Lights (head, tail, beacon)"},
+        {"id": "horn", "label": "Horn/Alarm"},
+        {"id": "seatbelt", "label": "Seatbelt/Restraint"},
+        {"id": "overhead_guard", "label": "Overhead Guard (condition)"},
+        {"id": "load_backrest", "label": "Load Backrest"},
+        {"id": "fluids", "label": "Fluids (oil, hydraulic, fuel/LPG)"},
+        {"id": "battery", "label": "Battery (charge, terminals)"},
+        {"id": "fire_extinguisher", "label": "Fire Extinguisher"}
+    ],
+    "heavy": [
+        {"id": "walkaround", "label": "Walk-around Inspection Complete"},
+        {"id": "lights", "label": "Lights (head, tail, work, beacon)"},
+        {"id": "tyres_tracks", "label": "Tyres/Tracks (condition, pressure)"},
+        {"id": "brakes", "label": "Brakes (service, park, retarder)"},
+        {"id": "steering", "label": "Steering (condition, play)"},
+        {"id": "mirrors_cameras", "label": "Mirrors/Cameras (all working)"},
+        {"id": "windscreen", "label": "Windscreen/Windows (clean, no cracks)"},
+        {"id": "wipers", "label": "Wipers/Washers"},
+        {"id": "horn_alarms", "label": "Horn/Alarms (reverse, travel)"},
+        {"id": "seatbelt", "label": "Seatbelt"},
+        {"id": "guards", "label": "Guards (in place, secure)"},
+        {"id": "hydraulics", "label": "Hydraulics (leaks, operation)"},
+        {"id": "engine", "label": "Engine (oil, coolant, belts)"},
+        {"id": "fuel", "label": "Fuel Level"},
+        {"id": "fire_suppression", "label": "Fire Suppression System"},
+        {"id": "fire_extinguisher", "label": "Fire Extinguisher (tagged)"},
+        {"id": "isolation", "label": "Isolation Points Identified"},
+        {"id": "access_egress", "label": "Access/Egress (3-point contact)"},
+        {"id": "cabin", "label": "Cabin (clean, no loose items)"},
+        {"id": "comms", "label": "Communications (radio, phone)"}
+    ],
+    "crane": [
+        {"id": "load_charts", "label": "Load Charts (present, legible)"},
+        {"id": "wire_rope", "label": "Wire Rope (condition, lubrication)"},
+        {"id": "hooks", "label": "Hooks/Blocks (condition, safety catch)"},
+        {"id": "boom", "label": "Boom (condition, pins, locking)"},
+        {"id": "outriggers", "label": "Outriggers/Stabilizers"},
+        {"id": "hydraulics", "label": "Hydraulics (leaks, operation)"},
+        {"id": "slew_ring", "label": "Slew Ring (condition)"},
+        {"id": "lights_alarms", "label": "Lights/Alarms"},
+        {"id": "lmi", "label": "LMI/RCI System (calibrated)"},
+        {"id": "emergency_stop", "label": "Emergency Stop (operational)"},
+        {"id": "cabin_controls", "label": "Cabin/Controls (condition)"},
+        {"id": "documentation", "label": "Documentation (log book, certs)"},
+        {"id": "fire_extinguisher", "label": "Fire Extinguisher"}
+    ],
+    "ewp": [
+        {"id": "platform", "label": "Platform (condition, guardrails)"},
+        {"id": "controls", "label": "Controls (ground & platform)"},
+        {"id": "emergency_lower", "label": "Emergency Lowering System"},
+        {"id": "hydraulics", "label": "Hydraulics (leaks, operation)"},
+        {"id": "tyres_outriggers", "label": "Tyres/Outriggers (condition)"},
+        {"id": "brakes", "label": "Brakes (service, park)"},
+        {"id": "steering", "label": "Steering"},
+        {"id": "lights_alarms", "label": "Lights/Alarms (beacon, travel)"},
+        {"id": "lanyard_points", "label": "Lanyard Anchor Points"},
+        {"id": "load_capacity", "label": "Load Capacity Plate"},
+        {"id": "battery", "label": "Battery (charge level)"},
+        {"id": "documentation", "label": "Documentation (log book)"}
+    ],
+    "drilling": [
+        {"id": "mast", "label": "Mast/Derrick (condition, pins)"},
+        {"id": "rotary_head", "label": "Rotary Head (condition)"},
+        {"id": "drill_rods", "label": "Drill Rods (condition, threads)"},
+        {"id": "hydraulics", "label": "Hydraulics (leaks, operation)"},
+        {"id": "compressor", "label": "Compressor (oil, belts)"},
+        {"id": "dust_suppression", "label": "Dust Suppression System"},
+        {"id": "guards", "label": "Guards (all in place)"},
+        {"id": "emergency_stop", "label": "Emergency Stops"},
+        {"id": "lights_alarms", "label": "Lights/Alarms"},
+        {"id": "fire_extinguisher", "label": "Fire Extinguisher"},
+        {"id": "cabin", "label": "Cabin/Controls"}
+    ],
+    "equipment": [
+        {"id": "general_condition", "label": "General Condition"},
+        {"id": "guards", "label": "Guards (in place)"},
+        {"id": "emergency_stop", "label": "Emergency Stop"},
+        {"id": "fuel_oil", "label": "Fuel/Oil Levels"},
+        {"id": "belts_hoses", "label": "Belts/Hoses (condition)"},
+        {"id": "connections", "label": "Connections (secure, no leaks)"},
+        {"id": "grounding", "label": "Grounding (if electrical)"},
+        {"id": "ventilation", "label": "Ventilation (exhaust clear)"},
+        {"id": "fire_extinguisher", "label": "Fire Extinguisher nearby"}
+    ]
+}
+
+class PreStartCheckItem(BaseModel):
+    id: str
+    checked: bool
+    fault: Optional[str] = None
+    photo: Optional[str] = None
+
+class PreStartCreate(BaseModel):
+    workplace_id: str
+    vehicle_type: str
+    asset_number: str
+    frequency: str  # "daily" or "weekly"
+    odometer_hours: Optional[str] = None
+    checklist_items: List[PreStartCheckItem]
+    faults_found: bool = False
+    fault_description: Optional[str] = None
+    fault_photos: Optional[List[str]] = []
+    action_taken: Optional[str] = None
+    fit_for_use: bool = True
+    signature_data: str
+    additional_notes: Optional[str] = None
+
+class HazardObservationCreate(BaseModel):
+    workplace_id: str
+    location: str
+    hazard_type: str  # "unsafe_act", "unsafe_condition", "near_miss", "environmental", "other"
+    description: str
+    risk_level: str  # "low", "medium", "high", "extreme"
+    immediate_action_taken: Optional[str] = None
+    suggested_controls: Optional[str] = None
+    photos: Optional[List[str]] = []
+    witnesses: Optional[str] = None
+    signature_data: str
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+class PasswordReset(BaseModel):
+    token: str
+    new_password: str
 
 # ===================== HELPERS =====================
 
