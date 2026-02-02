@@ -181,6 +181,9 @@ class WorkplaceUpdate(BaseModel):
     industry_type: Optional[str] = None
     emergency_number: Optional[str] = None
 
+class WorkplaceJoin(BaseModel):
+    join_code: str
+
 class HazardItem(BaseModel):
     description: str
     risk_level: str
