@@ -76,6 +76,7 @@ export default function NewTake5Page() {
   const [hazardTemplates, setHazardTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [showRiskMatrix, setShowRiskMatrix] = useState(false);
 
   // Form state
   const [workplaceId, setWorkplaceId] = useState('');
