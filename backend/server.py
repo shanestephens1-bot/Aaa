@@ -1083,9 +1083,345 @@ async def get_live_data(current_user: dict = Depends(get_current_user)):
     employee_stats = await db.take5s.aggregate(pipeline).to_list(100)
     return {"today_take5s": today_take5s, "employee_stats": employee_stats, "current_shift": get_current_shift()}
 
+# ===================== PRE-START ROUTES =====================
+
+@api_router.get("/config/vehicle-types")
+async def get_vehicle_types():
+    return VEHICLE_TYPES
+
+@api_router.get("/config/prestart-checklist/{vehicle_type}")
+async def get_prestart_checklist(vehicle_type: str):
+    vehicle = VEHICLE_TYPES.get(vehicle_type)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle type not found")
+    category = vehicle.get("category", "equipment")
+    return {"vehicle_type": vehicle_type, "vehicle_label": vehicle["label"], "checklist": PRESTART_CHECKLISTS.get(category, PRESTART_CHECKLISTS["equipment"])}
+
+@api_router.post("/prestart")
+async def create_prestart(prestart: PreStartCreate, current_user: dict = Depends(get_current_user)):
+    workplace = await db.workplaces.find_one({"workplace_id": prestart.workplace_id}, {"_id": 0})
+    if not workplace:
+        raise HTTPException(status_code=404, detail="Workplace not found")
+    
+    if prestart.workplace_id not in current_user.get('assigned_workplaces', []):
+        raise HTTPException(status_code=403, detail="You must join this workplace first")
+    
+    prestart_id = str(uuid.uuid4())
+    vehicle = VEHICLE_TYPES.get(prestart.vehicle_type, {})
+    
+    prestart_doc = {
+        "prestart_id": prestart_id, "workplace_id": prestart.workplace_id, "workplace_name": workplace['name'],
+        "worker_id": current_user['user_id'], "worker_name": current_user['full_name'], "worker_email": current_user['email'],
+        "vehicle_type": prestart.vehicle_type, "vehicle_label": vehicle.get("label", prestart.vehicle_type),
+        "asset_number": prestart.asset_number, "frequency": prestart.frequency,
+        "odometer_hours": prestart.odometer_hours, "checklist_items": [item.model_dump() for item in prestart.checklist_items],
+        "faults_found": prestart.faults_found, "fault_description": prestart.fault_description,
+        "fault_photos": prestart.fault_photos or [], "action_taken": prestart.action_taken,
+        "fit_for_use": prestart.fit_for_use, "signature_data": prestart.signature_data,
+        "additional_notes": prestart.additional_notes,
+        "created_at": datetime.now(timezone.utc).isoformat(), "status": "submitted"
+    }
+    
+    await db.prestarts.insert_one(prestart_doc)
+    
+    # Send email notification
+    try:
+        status_text = "FIT FOR USE" if prestart.fit_for_use else "NOT FIT FOR USE - FAULTS FOUND"
+        email_html = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background: {'#10B981' if prestart.fit_for_use else '#EF4444'}; color: white; padding: 20px; text-align: center;">
+                <h1 style="margin: 0;">PRE-START INSPECTION</h1>
+                <p style="margin: 10px 0 0 0; font-size: 24px; font-weight: bold;">{status_text}</p>
+            </div>
+            <div style="padding: 20px; background: #f8f9fa;">
+                <h2 style="color: #1f2937; border-bottom: 2px solid #f59e0b; padding-bottom: 10px;">Details</h2>
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Worker:</td><td style="padding: 8px 0; font-weight: bold;">{current_user['full_name']}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Site:</td><td style="padding: 8px 0; font-weight: bold;">{workplace['name']}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Vehicle:</td><td style="padding: 8px 0; font-weight: bold;">{vehicle.get('label', prestart.vehicle_type)}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Asset #:</td><td style="padding: 8px 0; font-weight: bold;">{prestart.asset_number}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Type:</td><td style="padding: 8px 0; font-weight: bold;">{prestart.frequency.upper()}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Date/Time:</td><td style="padding: 8px 0; font-weight: bold;">{datetime.now(timezone.utc).strftime('%d/%m/%Y %H:%M UTC')}</td></tr>
+                </table>
+                {f'<div style="background: #FEE2E2; border: 1px solid #EF4444; padding: 15px; margin-top: 15px; border-radius: 8px;"><h3 style="color: #DC2626; margin: 0 0 10px 0;">FAULTS REPORTED</h3><p>{prestart.fault_description}</p></div>' if prestart.faults_found else ''}
+            </div>
+        </div>
+        """
+        for supervisor_email in workplace.get('supervisor_emails', []):
+            resend.Emails.send({"from": SENDER_EMAIL, "to": supervisor_email, "subject": f"Pre-Start: {vehicle.get('label')} - {prestart.asset_number} - {status_text}", "html": email_html})
+    except Exception as e:
+        logger.error(f"Failed to send pre-start email: {e}")
+    
+    return {k: v for k, v in prestart_doc.items() if k != '_id'}
+
+@api_router.get("/prestarts")
+async def list_prestarts(workplace_id: Optional[str] = None, worker_id: Optional[str] = None, limit: int = 50, current_user: dict = Depends(get_current_user)):
+    query = {}
+    if workplace_id:
+        query["workplace_id"] = workplace_id
+    if worker_id:
+        query["worker_id"] = worker_id
+    else:
+        query["worker_id"] = current_user['user_id']
+    
+    prestarts = await db.prestarts.find(query, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+    return prestarts
+
+@api_router.get("/prestarts/{prestart_id}")
+async def get_prestart(prestart_id: str, current_user: dict = Depends(get_current_user)):
+    prestart = await db.prestarts.find_one({"prestart_id": prestart_id}, {"_id": 0})
+    if not prestart:
+        raise HTTPException(status_code=404, detail="Pre-start not found")
+    return prestart
+
+# ===================== HAZARD OBSERVATION ROUTES =====================
+
+@api_router.post("/hazard-observation")
+async def create_hazard_observation(hazard: HazardObservationCreate, current_user: dict = Depends(get_current_user)):
+    workplace = await db.workplaces.find_one({"workplace_id": hazard.workplace_id}, {"_id": 0})
+    if not workplace:
+        raise HTTPException(status_code=404, detail="Workplace not found")
+    
+    if hazard.workplace_id not in current_user.get('assigned_workplaces', []):
+        raise HTTPException(status_code=403, detail="You must join this workplace first")
+    
+    observation_id = str(uuid.uuid4())
+    
+    observation_doc = {
+        "observation_id": observation_id, "workplace_id": hazard.workplace_id, "workplace_name": workplace['name'],
+        "reporter_id": current_user['user_id'], "reporter_name": current_user['full_name'], "reporter_email": current_user['email'],
+        "location": hazard.location, "hazard_type": hazard.hazard_type, "description": hazard.description,
+        "risk_level": hazard.risk_level, "immediate_action_taken": hazard.immediate_action_taken,
+        "suggested_controls": hazard.suggested_controls, "photos": hazard.photos or [],
+        "witnesses": hazard.witnesses, "signature_data": hazard.signature_data,
+        "created_at": datetime.now(timezone.utc).isoformat(), "status": "open"
+    }
+    
+    await db.hazard_observations.insert_one(observation_doc)
+    
+    # Send email notification
+    try:
+        risk_colors = {"low": "#10B981", "medium": "#F59E0B", "high": "#EF4444", "extreme": "#7C3AED"}
+        hazard_types = {"unsafe_act": "Unsafe Act", "unsafe_condition": "Unsafe Condition", "near_miss": "Near Miss", "environmental": "Environmental", "other": "Other"}
+        email_html = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background: {risk_colors.get(hazard.risk_level, '#EF4444')}; color: white; padding: 20px; text-align: center;">
+                <h1 style="margin: 0;">HAZARD OBSERVATION</h1>
+                <p style="margin: 10px 0 0 0; font-size: 24px; font-weight: bold;">{hazard.risk_level.upper()} RISK</p>
+            </div>
+            <div style="padding: 20px; background: #f8f9fa;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Reported By:</td><td style="padding: 8px 0; font-weight: bold;">{current_user['full_name']}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Site:</td><td style="padding: 8px 0; font-weight: bold;">{workplace['name']}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Location:</td><td style="padding: 8px 0; font-weight: bold;">{hazard.location}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Type:</td><td style="padding: 8px 0; font-weight: bold;">{hazard_types.get(hazard.hazard_type, hazard.hazard_type)}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #6b7280;">Date/Time:</td><td style="padding: 8px 0; font-weight: bold;">{datetime.now(timezone.utc).strftime('%d/%m/%Y %H:%M UTC')}</td></tr>
+                </table>
+                <div style="background: white; padding: 15px; margin-top: 15px; border-radius: 8px; border-left: 4px solid {risk_colors.get(hazard.risk_level, '#EF4444')};">
+                    <h3 style="margin: 0 0 10px 0;">Description</h3>
+                    <p style="margin: 0;">{hazard.description}</p>
+                </div>
+                {f'<div style="background: #ECFDF5; padding: 15px; margin-top: 15px; border-radius: 8px;"><h3 style="color: #065F46; margin: 0 0 10px 0;">Immediate Action Taken</h3><p style="margin: 0;">{hazard.immediate_action_taken}</p></div>' if hazard.immediate_action_taken else ''}
+            </div>
+        </div>
+        """
+        for supervisor_email in workplace.get('supervisor_emails', []):
+            resend.Emails.send({"from": SENDER_EMAIL, "to": supervisor_email, "subject": f"Hazard Observation: {hazard.risk_level.upper()} - {workplace['name']}", "html": email_html})
+    except Exception as e:
+        logger.error(f"Failed to send hazard observation email: {e}")
+    
+    return {k: v for k, v in observation_doc.items() if k != '_id'}
+
+@api_router.get("/hazard-observations")
+async def list_hazard_observations(workplace_id: Optional[str] = None, status: Optional[str] = None, limit: int = 50, current_user: dict = Depends(get_current_user)):
+    query = {}
+    if workplace_id:
+        query["workplace_id"] = workplace_id
+    if status:
+        query["status"] = status
+    
+    # Workers see their own, supervisors see all from their workplaces
+    if current_user.get('role') == 'supervisor':
+        workplaces = await db.workplaces.find({"supervisor_emails": current_user['email']}, {"_id": 0, "workplace_id": 1}).to_list(1000)
+        workplace_ids = [w['workplace_id'] for w in workplaces]
+        if workplace_ids and "workplace_id" not in query:
+            query["workplace_id"] = {"$in": workplace_ids}
+    else:
+        query["reporter_id"] = current_user['user_id']
+    
+    observations = await db.hazard_observations.find(query, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+    return observations
+
+@api_router.get("/hazard-observations/{observation_id}")
+async def get_hazard_observation(observation_id: str, current_user: dict = Depends(get_current_user)):
+    observation = await db.hazard_observations.find_one({"observation_id": observation_id}, {"_id": 0})
+    if not observation:
+        raise HTTPException(status_code=404, detail="Hazard observation not found")
+    return observation
+
+@api_router.put("/hazard-observations/{observation_id}/status")
+async def update_hazard_status(observation_id: str, status: str, current_user: dict = Depends(get_current_user)):
+    if status not in ["open", "in_progress", "closed"]:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    
+    await db.hazard_observations.update_one({"observation_id": observation_id}, {"$set": {"status": status, "updated_at": datetime.now(timezone.utc).isoformat(), "updated_by": current_user['user_id']}})
+    return {"message": "Status updated"}
+
+# ===================== PASSWORD RESET ROUTES =====================
+
+@api_router.post("/auth/forgot-password")
+async def forgot_password(request: PasswordResetRequest):
+    user = await db.users.find_one({"email": request.email})
+    if not user:
+        # Don't reveal if user exists
+        return {"message": "If an account exists with this email, a reset link has been sent"}
+    
+    # Generate reset token
+    reset_token = str(uuid.uuid4())
+    expires_at = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    
+    await db.password_resets.insert_one({"token": reset_token, "user_id": user['user_id'], "email": request.email, "expires_at": expires_at, "used": False})
+    
+    # Send email
+    try:
+        reset_link = f"{os.environ.get('FRONTEND_URL', 'https://safe5.preview.emergentagent.com')}/reset-password?token={reset_token}"
+        email_html = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <div style="background: #1F2937; color: white; padding: 20px; text-align: center;">
+                <h1 style="margin: 0;">SAFE 5</h1>
+                <p style="margin: 10px 0 0 0;">Password Reset Request</p>
+            </div>
+            <div style="padding: 20px; background: #f8f9fa;">
+                <p>Hi {user['full_name']},</p>
+                <p>You requested to reset your password. Click the button below to set a new password:</p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{reset_link}" style="background: #F59E0B; color: #1F2937; padding: 15px 30px; text-decoration: none; font-weight: bold; border-radius: 8px;">Reset Password</a>
+                </div>
+                <p style="color: #6b7280; font-size: 14px;">This link expires in 1 hour. If you didn't request this, please ignore this email.</p>
+            </div>
+        </div>
+        """
+        resend.Emails.send({"from": SENDER_EMAIL, "to": request.email, "subject": "Safe 5 - Password Reset", "html": email_html})
+    except Exception as e:
+        logger.error(f"Failed to send password reset email: {e}")
+    
+    return {"message": "If an account exists with this email, a reset link has been sent"}
+
+@api_router.post("/auth/reset-password")
+async def reset_password(request: PasswordReset):
+    reset_record = await db.password_resets.find_one({"token": request.token, "used": False})
+    if not reset_record:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+    
+    # Check expiration
+    if datetime.fromisoformat(reset_record['expires_at'].replace('Z', '+00:00')) < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Reset token has expired")
+    
+    # Update password
+    new_hash = hash_password(request.new_password)
+    await db.users.update_one({"user_id": reset_record['user_id']}, {"$set": {"password_hash": new_hash}})
+    
+    # Mark token as used
+    await db.password_resets.update_one({"token": request.token}, {"$set": {"used": True}})
+    
+    return {"message": "Password reset successfully"}
+
+# ===================== HISTORY & STATS ROUTES =====================
+
+@api_router.get("/history/take5s")
+async def get_take5_history(year: Optional[int] = None, month: Optional[int] = None, day: Optional[int] = None, workplace_id: Optional[str] = None, limit: int = 100, current_user: dict = Depends(get_current_user)):
+    query = {}
+    
+    # Build date filter
+    if year:
+        start_date = datetime(year, month or 1, day or 1, tzinfo=timezone.utc)
+        if day:
+            end_date = start_date + timedelta(days=1)
+        elif month:
+            if month == 12:
+                end_date = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+            else:
+                end_date = datetime(year, month + 1, 1, tzinfo=timezone.utc)
+        else:
+            end_date = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+        query["created_at"] = {"$gte": start_date.isoformat(), "$lt": end_date.isoformat()}
+    
+    if workplace_id:
+        query["workplace_id"] = workplace_id
+    
+    # Workers see their own, supervisors see all from their workplaces
+    if current_user.get('role') == 'supervisor':
+        workplaces = await db.workplaces.find({"supervisor_emails": current_user['email']}, {"_id": 0, "workplace_id": 1}).to_list(1000)
+        workplace_ids = [w['workplace_id'] for w in workplaces]
+        if workplace_ids and "workplace_id" not in query:
+            query["workplace_id"] = {"$in": workplace_ids}
+    else:
+        query["worker_id"] = current_user['user_id']
+    
+    take5s = await db.take5s.find(query, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+    return take5s
+
+@api_router.get("/history/prestarts")
+async def get_prestart_history(year: Optional[int] = None, month: Optional[int] = None, workplace_id: Optional[str] = None, limit: int = 100, current_user: dict = Depends(get_current_user)):
+    query = {}
+    
+    if year:
+        start_date = datetime(year, month or 1, 1, tzinfo=timezone.utc)
+        if month:
+            if month == 12:
+                end_date = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+            else:
+                end_date = datetime(year, month + 1, 1, tzinfo=timezone.utc)
+        else:
+            end_date = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+        query["created_at"] = {"$gte": start_date.isoformat(), "$lt": end_date.isoformat()}
+    
+    if workplace_id:
+        query["workplace_id"] = workplace_id
+    
+    if current_user.get('role') == 'supervisor':
+        workplaces = await db.workplaces.find({"supervisor_emails": current_user['email']}, {"_id": 0, "workplace_id": 1}).to_list(1000)
+        workplace_ids = [w['workplace_id'] for w in workplaces]
+        if workplace_ids and "workplace_id" not in query:
+            query["workplace_id"] = {"$in": workplace_ids}
+    else:
+        query["worker_id"] = current_user['user_id']
+    
+    prestarts = await db.prestarts.find(query, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+    return prestarts
+
+@api_router.get("/stats/summary")
+async def get_stats_summary(current_user: dict = Depends(get_current_user)):
+    """Get summary stats for current user - Take 5s, Pre-Starts, Hazard Observations"""
+    now = datetime.now(timezone.utc)
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    week_start = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+    
+    user_id = current_user['user_id']
+    
+    return {
+        "take5s": {
+            "total": await db.take5s.count_documents({"worker_id": user_id}),
+            "today": await db.take5s.count_documents({"worker_id": user_id, "created_at": {"$gte": today_start}}),
+            "week": await db.take5s.count_documents({"worker_id": user_id, "created_at": {"$gte": week_start}}),
+            "month": await db.take5s.count_documents({"worker_id": user_id, "created_at": {"$gte": month_start}})
+        },
+        "prestarts": {
+            "total": await db.prestarts.count_documents({"worker_id": user_id}),
+            "today": await db.prestarts.count_documents({"worker_id": user_id, "created_at": {"$gte": today_start}}),
+            "week": await db.prestarts.count_documents({"worker_id": user_id, "created_at": {"$gte": week_start}})
+        },
+        "hazard_observations": {
+            "total": await db.hazard_observations.count_documents({"reporter_id": user_id}),
+            "open": await db.hazard_observations.count_documents({"reporter_id": user_id, "status": "open"})
+        },
+        "workplaces": len(current_user.get('assigned_workplaces', []))
+    }
+
 @api_router.get("/")
 async def root():
-    return {"message": "Digital Take 5 Safety API - Elite Edition", "version": "2.0"}
+    return {"message": "Safe 5 - Digital Safety Management API", "version": "3.0"}
 
 app.include_router(api_router)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','), allow_methods=["*"], allow_headers=["*"])
