@@ -820,13 +820,14 @@ async def get_employee_stats(worker_id: str, current_user: dict = Depends(get_cu
     high = await db.take5s.count_documents({**base, "overall_risk_rating": "high"})
     medium = await db.take5s.count_documents({**base, "overall_risk_rating": "medium"})
     low = await db.take5s.count_documents({**base, "overall_risk_rating": "low"})
+    extreme = await db.take5s.count_documents({**base, "overall_risk_rating": "extreme"})
     
-    worker = await db.users.find_one({"user_id": worker_id}, {"_id": 0})
+    employee = await db.users.find_one({"user_id": worker_id}, {"_id": 0, "password_hash": 0})
     
     return {
-        "worker": {k: v for k, v in (worker or {}).items() if k != 'password_hash'},
-        "stats": {"today": today, "this_week": week, "this_month": month, "this_year": year, "all_time": total},
-        "risk_distribution": {"high": high, "medium": medium, "low": low}
+        "employee": employee,
+        "today": today, "week": week, "month": month, "year": year, "total": total,
+        "risk_distribution": {"high": high, "medium": medium, "low": low, "extreme": extreme}
     }
 
 @api_router.get("/supervisor/employee/{worker_id}/take5s")
