@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -7,14 +7,16 @@ import { Badge } from '../components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { Shield, Users, ClipboardCheck, AlertTriangle, Building2, LogOut, TrendingUp, User, ChevronRight, RefreshCw, Sun, Moon, Sunset, Activity, Target } from 'lucide-react';
+import { Shield, Users, ClipboardCheck, AlertTriangle, Building2, LogOut, TrendingUp, User, ChevronRight, RefreshCw, Sun, Moon, Sunset, Activity, Target, ExternalLink } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function SupervisorDashboard() {
   const { user, logout, getAuthHeaders } = useAuth();
+  const navigate = useNavigate();
   const [overview, setOverview] = useState(null);
   const [employees, setEmployees] = useState([]);
+  const [workplaces, setWorkplaces] = useState([]);
   const [liveData, setLiveData] = useState(null);
   const [compliance, setCompliance] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -32,12 +34,14 @@ export default function SupervisorDashboard() {
         axios.get(`${API}/supervisor/stats/overview`, { headers }),
         axios.get(`${API}/supervisor/employees`, { headers }),
         axios.get(`${API}/supervisor/live`, { headers }),
-        axios.get(`${API}/stats/compliance`, { headers })
+        axios.get(`${API}/stats/compliance`, { headers }),
+        axios.get(`${API}/supervisor/workplaces`, { headers })
       ]);
       setOverview(results[0].data);
       setEmployees(results[1].data);
       setLiveData(results[2].data);
       setCompliance(results[3].data);
+      setWorkplaces(results[4].data);
     } catch (e) { toast.error('Failed to load'); }
     finally { setLoading(false); }
   };
