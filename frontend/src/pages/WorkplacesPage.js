@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Badge } from '../components/ui/badge';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { Shield, Plus, Building2, MapPin, Mail, Edit, Trash2, LogOut, Phone, Factory, HardHat, Drill, Fuel } from 'lucide-react';
+import { Shield, Plus, Building2, MapPin, Mail, Edit, Trash2, LogOut, Phone, Factory, HardHat, Drill, Fuel, Key, Copy, RefreshCw, Users, LogIn } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -27,6 +27,7 @@ export default function WorkplacesPage() {
   const [workplaces, setWorkplaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isJoinDialogOpen, setIsJoinDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -34,7 +35,10 @@ export default function WorkplacesPage() {
   const [description, setDescription] = useState('');
   const [industryType, setIndustryType] = useState('mining');
   const [emergencyNumber, setEmergencyNumber] = useState('');
+  const [joinCode, setJoinCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const isSupervisor = user?.role === 'supervisor';
 
   useEffect(() => { fetchWorkplaces(); }, []);
 
@@ -100,6 +104,35 @@ export default function WorkplacesPage() {
     }
   };
 
+  const handleJoinWorkplace = async (e) => {
+    e.preventDefault();
+    if (!joinCode.trim()) { toast.error('Enter a join code'); return; }
+    
+    setSubmitting(true);
+    try {
+      const response = await axios.post(`${API}/workplaces/join`, { join_code: joinCode.toUpperCase() }, { headers: getAuthHeaders() });
+      toast.success(response.data.message);
+      setIsJoinDialogOpen(false);
+      setJoinCode('');
+      fetchWorkplaces();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Invalid join code');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLeaveWorkplace = async (workplaceId, workplaceName) => {
+    if (!window.confirm(`Leave ${workplaceName}?`)) return;
+    try {
+      await axios.post(`${API}/workplaces/${workplaceId}/leave`, {}, { headers: getAuthHeaders() });
+      toast.success('Left workplace');
+      fetchWorkplaces();
+    } catch (error) {
+      toast.error('Failed to leave');
+    }
+  };
+
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this workplace?')) return;
     try {
@@ -108,6 +141,21 @@ export default function WorkplacesPage() {
       fetchWorkplaces();
     } catch (error) {
       toast.error('Failed to delete');
+    }
+  };
+
+  const copyJoinCode = (code) => {
+    navigator.clipboard.writeText(code);
+    toast.success('Join code copied!');
+  };
+
+  const regenerateCode = async (workplaceId) => {
+    try {
+      const response = await axios.post(`${API}/workplaces/${workplaceId}/regenerate-code`, {}, { headers: getAuthHeaders() });
+      toast.success(`New code: ${response.data.join_code}`);
+      fetchWorkplaces();
+    } catch (error) {
+      toast.error('Failed to regenerate code');
     }
   };
 
@@ -137,7 +185,7 @@ export default function WorkplacesPage() {
             </Link>
             <nav className="hidden md:flex items-center gap-6">
               <Link to="/dashboard" className="text-slate-400 hover:text-white">Dashboard</Link>
-              {user?.role === 'supervisor' && <Link to="/supervisor" className="text-slate-400 hover:text-white">Supervisor</Link>}
+              {isSupervisor && <Link to="/supervisor" className="text-slate-400 hover:text-white">Supervisor</Link>}
               <Link to="/workplaces" className="text-white font-medium">Workplaces</Link>
             </nav>
             <div className="flex items-center gap-4">
@@ -157,14 +205,50 @@ export default function WorkplacesPage() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="font-heading text-3xl font-bold text-slate-900 uppercase">Workplaces</h1>
-            <p className="text-slate-600">Manage sites and supervisor notifications</p>
+            <p className="text-slate-600">{isSupervisor ? 'Manage sites and share join codes with workers' : 'Your assigned work sites'}</p>
           </div>
-          <Button onClick={openCreateDialog} className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold gap-2" data-testid="add-workplace-btn">
-            <Plus className="w-5 h-5" />Add Workplace
-          </Button>
+          <div className="flex gap-3">
+            <Button onClick={() => setIsJoinDialogOpen(true)} variant="outline" className="gap-2" data-testid="join-workplace-btn">
+              <LogIn className="w-5 h-5" />Join Site
+            </Button>
+            {isSupervisor && (
+              <Button onClick={openCreateDialog} className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold gap-2" data-testid="add-workplace-btn">
+                <Plus className="w-5 h-5" />Add Workplace
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* Dialog */}
+        {/* Join Workplace Dialog */}
+        <Dialog open={isJoinDialogOpen} onOpenChange={setIsJoinDialogOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="font-heading text-2xl uppercase">Join Workplace</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleJoinWorkplace} className="space-y-4 mt-4">
+              <div>
+                <Label className="text-sm font-bold uppercase text-slate-600">Enter Join Code</Label>
+                <p className="text-sm text-slate-500 mb-2">Get this code from your supervisor</p>
+                <Input 
+                  placeholder="e.g., ABC123" 
+                  value={joinCode} 
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())} 
+                  className="mt-1 text-2xl text-center font-mono tracking-widest h-14" 
+                  maxLength={6}
+                  data-testid="join-code-input" 
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button type="button" variant="outline" onClick={() => setIsJoinDialogOpen(false)}>Cancel</Button>
+                <Button type="submit" className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold" disabled={submitting} data-testid="submit-join-btn">
+                  {submitting ? 'Joining...' : 'Join Workplace'}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Create/Edit Workplace Dialog */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
@@ -226,10 +310,21 @@ export default function WorkplacesPage() {
             <CardContent className="py-16 text-center">
               <Building2 className="w-16 h-16 text-slate-300 mx-auto mb-4" />
               <h3 className="font-heading text-xl font-bold text-slate-900 uppercase mb-2">No Workplaces</h3>
-              <p className="text-slate-600 mb-6">Add your first workplace to start creating Take 5s</p>
-              <Button onClick={openCreateDialog} className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold gap-2">
-                <Plus className="w-5 h-5" />Add Workplace
-              </Button>
+              <p className="text-slate-600 mb-6">
+                {isSupervisor 
+                  ? 'Add your first workplace to start managing Take 5s' 
+                  : 'Join a workplace using a code from your supervisor'}
+              </p>
+              <div className="flex justify-center gap-3">
+                <Button onClick={() => setIsJoinDialogOpen(true)} variant="outline" className="gap-2">
+                  <LogIn className="w-5 h-5" />Join with Code
+                </Button>
+                {isSupervisor && (
+                  <Button onClick={openCreateDialog} className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold gap-2">
+                    <Plus className="w-5 h-5" />Add Workplace
+                  </Button>
+                )}
+              </div>
             </CardContent>
           </Card>
         ) : (
@@ -237,6 +332,8 @@ export default function WorkplacesPage() {
             {workplaces.map((wp) => {
               const IndustryIcon = getIndustryIcon(wp.industry_type);
               const industry = INDUSTRY_TYPES.find(i => i.id === wp.industry_type);
+              const isOwner = isSupervisor && (wp.supervisor_emails?.includes(user?.email) || wp.created_by === user?.user_id);
+              
               return (
                 <Card key={wp.workplace_id} className="bg-white shadow-sm hover:shadow-md transition-shadow" data-testid={`workplace-${wp.workplace_id}`}>
                   <CardHeader className="pb-3">
@@ -250,14 +347,16 @@ export default function WorkplacesPage() {
                           <Badge variant="outline" className="mt-1 text-xs">{industry?.label || 'General'}</Badge>
                         </div>
                       </div>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(wp)} className="h-8 w-8 text-slate-500 hover:text-amber-600">
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(wp.workplace_id)} className="h-8 w-8 text-slate-500 hover:text-red-600">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
+                      {isOwner && (
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(wp)} className="h-8 w-8 text-slate-500 hover:text-amber-600">
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(wp.workplace_id)} className="h-8 w-8 text-slate-500 hover:text-red-600">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -265,20 +364,65 @@ export default function WorkplacesPage() {
                       <p className="flex items-center gap-2 text-sm text-slate-600">
                         <MapPin className="w-4 h-4 text-slate-400" />{wp.location}
                       </p>
-                      <div className="flex items-start gap-2 text-sm text-slate-600">
-                        <Mail className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
-                        <div className="flex flex-wrap gap-1">
-                          {(wp.supervisor_emails || []).map((email, idx) => (
-                            <span key={idx} className="bg-slate-100 px-2 py-0.5 rounded text-xs">{email}</span>
-                          ))}
+                      
+                      {/* Join Code Section - Only for supervisors/owners */}
+                      {isOwner && wp.join_code && (
+                        <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Key className="w-4 h-4 text-amber-600" />
+                              <span className="text-xs font-bold uppercase text-amber-700">Join Code</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Button variant="ghost" size="icon" onClick={() => copyJoinCode(wp.join_code)} className="h-7 w-7 text-amber-600 hover:bg-amber-100">
+                                <Copy className="w-3 h-3" />
+                              </Button>
+                              <Button variant="ghost" size="icon" onClick={() => regenerateCode(wp.workplace_id)} className="h-7 w-7 text-amber-600 hover:bg-amber-100">
+                                <RefreshCw className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          </div>
+                          <p className="text-2xl font-mono font-bold text-amber-800 tracking-widest mt-1">{wp.join_code}</p>
+                          <p className="text-xs text-amber-600 mt-1">Share this code with workers to join</p>
                         </div>
-                      </div>
+                      )}
+
+                      {wp.member_count !== undefined && (
+                        <p className="flex items-center gap-2 text-sm text-slate-600">
+                          <Users className="w-4 h-4 text-slate-400" />{wp.member_count} members
+                        </p>
+                      )}
+                      
+                      {isOwner && (
+                        <div className="flex items-start gap-2 text-sm text-slate-600">
+                          <Mail className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+                          <div className="flex flex-wrap gap-1">
+                            {(wp.supervisor_emails || []).map((email, idx) => (
+                              <span key={idx} className="bg-slate-100 px-2 py-0.5 rounded text-xs">{email}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
                       {wp.emergency_number && (
                         <p className="flex items-center gap-2 text-sm text-red-600 font-medium">
                           <Phone className="w-4 h-4" />Emergency: {wp.emergency_number}
                         </p>
                       )}
+                      
                       {wp.description && <p className="text-sm text-slate-500 pt-2 border-t">{wp.description}</p>}
+                      
+                      {/* Leave button for workers */}
+                      {!isOwner && (
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => handleLeaveWorkplace(wp.workplace_id, wp.name)} 
+                          className="w-full mt-2 text-red-600 border-red-200 hover:bg-red-50"
+                        >
+                          Leave Workplace
+                        </Button>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
