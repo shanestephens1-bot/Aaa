@@ -561,6 +561,10 @@ async def create_take5(take5: Take5Create, current_user: dict = Depends(get_curr
     if not workplace:
         raise HTTPException(status_code=404, detail="Workplace not found")
     
+    # Verify user is assigned to this workplace
+    if take5.workplace_id not in current_user.get('assigned_workplaces', []):
+        raise HTTPException(status_code=403, detail="You must join this workplace first using a join code")
+    
     take5_id = str(uuid.uuid4())
     shift = take5.shift or get_current_shift()
     
