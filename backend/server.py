@@ -348,7 +348,9 @@ async def register(user: UserRegister):
         "full_name": user.full_name, "company": user.company or "", "role": user.role or "worker",
         "profile_photo": user.profile_photo, "employee_id": user.employee_id,
         "phone": user.phone, "emergency_contact": user.emergency_contact,
-        "emergency_phone": user.emergency_phone, "created_at": datetime.now(timezone.utc).isoformat()
+        "emergency_phone": user.emergency_phone, 
+        "assigned_workplaces": [],  # List of workplace_ids user has joined
+        "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.users.insert_one(user_doc)
     token = create_token(user_id, user.email, user_doc['role'])
