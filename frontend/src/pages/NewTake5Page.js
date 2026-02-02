@@ -47,25 +47,6 @@ const SHIFTS = {
   night: { label: 'Night Shift', time: '10PM - 6AM' },
 };
 
-// Australian Mining 5x5 Risk Matrix
-const RISK_MATRIX = {
-  likelihood: ['Rare', 'Unlikely', 'Possible', 'Likely', 'Almost Certain'],
-  consequence: ['Insignificant', 'Minor', 'Moderate', 'Major', 'Catastrophic'],
-  matrix: [
-    ['low', 'low', 'low', 'medium', 'medium'],
-    ['low', 'low', 'medium', 'medium', 'high'],
-    ['low', 'medium', 'medium', 'high', 'high'],
-    ['medium', 'medium', 'high', 'high', 'extreme'],
-    ['medium', 'high', 'high', 'extreme', 'extreme']
-  ],
-  colors: {
-    low: { bg: 'bg-emerald-500', text: 'text-white' },
-    medium: { bg: 'bg-amber-500', text: 'text-slate-900' },
-    high: { bg: 'bg-red-500', text: 'text-white' },
-    extreme: { bg: 'bg-purple-600', text: 'text-white' }
-  }
-};
-
 export default function NewTake5Page() {
   const { user, getAuthHeaders } = useAuth();
   const navigate = useNavigate();
