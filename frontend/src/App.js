@@ -9,6 +9,7 @@ import Take5DetailPage from "./pages/Take5DetailPage";
 import WorkplacesPage from "./pages/WorkplacesPage";
 import SupervisorDashboard from "./pages/SupervisorDashboard";
 import ProfilePage from "./pages/ProfilePage";
+import EmployeeProfilePage from "./pages/EmployeeProfilePage";
 import "./App.css";
 
 const ProtectedRoute = ({ children }) => {
