@@ -73,13 +73,19 @@ export default function NewTake5Page() {
   const [hazards, setHazards] = useState([]);
   const [customHazard, setCustomHazard] = useState({ description: '', risk_level: 'medium', control_measure: '' });
   const [overallRisk, setOverallRisk] = useState('medium');
+  const [riskMatrixSelection, setRiskMatrixSelection] = useState(null);
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [signatureData, setSignatureData] = useState('');
   const [photoData, setPhotoData] = useState(null);
+  const [savedSignature, setSavedSignature] = useState(null);
 
   useEffect(() => {
     fetchInitialData();
     detectCurrentShift();
+    // Load saved signature if exists
+    if (user?.saved_signature) {
+      setSavedSignature(user.saved_signature);
+    }
   }, []);
 
   useEffect(() => {
