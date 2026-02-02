@@ -41,18 +41,24 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
-  const register = async (email, password, fullName, company) => {
+  const register = async (email, password, fullName, company, role = 'worker', profilePhoto = null) => {
     const response = await axios.post(`${API}/auth/register`, {
       email,
       password,
       full_name: fullName,
-      company
+      company,
+      role,
+      profile_photo: profilePhoto
     });
     const { token: newToken, user: userData } = response.data;
     localStorage.setItem('token', newToken);
     setToken(newToken);
     setUser(userData);
     return response.data;
+  };
+
+  const updateUser = (newUserData) => {
+    setUser(prev => ({ ...prev, ...newUserData }));
   };
 
   const logout = () => {
@@ -74,6 +80,7 @@ export const AuthProvider = ({ children }) => {
       login,
       register,
       logout,
+      updateUser,
       getAuthHeaders
     }}>
       {children}
