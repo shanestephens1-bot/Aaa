@@ -9,10 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Checkbox } from '../components/ui/checkbox';
 import { Badge } from '../components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { toast } from 'sonner';
 import axios from 'axios';
 import SignatureCanvas from 'react-signature-canvas';
-import { Shield, ChevronRight, ChevronLeft, Plus, Trash2, Camera, CheckCircle, AlertTriangle, Building2, X, Sun, Cloud, CloudRain, Wind, Thermometer, HardHat, Eye, Footprints, Hand, Ear, ShieldCheck } from 'lucide-react';
+import { Shield, ChevronRight, ChevronLeft, Plus, Trash2, Camera, CheckCircle, AlertTriangle, Building2, X, Sun, Cloud, CloudRain, Wind, Thermometer, HardHat, Eye, Footprints, Hand, Ear, ShieldCheck, Grid3X3, Info } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -43,6 +44,25 @@ const SHIFTS = {
   day: { label: 'Day Shift', time: '6AM - 2PM' },
   afternoon: { label: 'Afternoon Shift', time: '2PM - 10PM' },
   night: { label: 'Night Shift', time: '10PM - 6AM' },
+};
+
+// Australian Mining 5x5 Risk Matrix
+const RISK_MATRIX = {
+  likelihood: ['Rare', 'Unlikely', 'Possible', 'Likely', 'Almost Certain'],
+  consequence: ['Insignificant', 'Minor', 'Moderate', 'Major', 'Catastrophic'],
+  matrix: [
+    ['low', 'low', 'low', 'medium', 'medium'],
+    ['low', 'low', 'medium', 'medium', 'high'],
+    ['low', 'medium', 'medium', 'high', 'high'],
+    ['medium', 'medium', 'high', 'high', 'extreme'],
+    ['medium', 'high', 'high', 'extreme', 'extreme']
+  ],
+  colors: {
+    low: { bg: 'bg-emerald-500', text: 'text-white' },
+    medium: { bg: 'bg-amber-500', text: 'text-slate-900' },
+    high: { bg: 'bg-red-500', text: 'text-white' },
+    extreme: { bg: 'bg-purple-600', text: 'text-white' }
+  }
 };
 
 export default function NewTake5Page() {
