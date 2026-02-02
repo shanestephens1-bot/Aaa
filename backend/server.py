@@ -164,6 +164,11 @@ class UserUpdate(BaseModel):
     phone: Optional[str] = None
     emergency_contact: Optional[str] = None
     emergency_phone: Optional[str] = None
+    saved_signature: Optional[str] = None  # Base64 encoded signature for quick signing
+
+class ChangePassword(BaseModel):
+    current_password: str
+    new_password: str
 
 class WorkplaceCreate(BaseModel):
     name: str
