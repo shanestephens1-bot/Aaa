@@ -558,6 +558,7 @@ export default function NewTake5Page() {
                   <div><span className="text-slate-500">PPE:</span> <span className="font-medium">{ppeWorn.length} items</span></div>
                   <div><span className="text-slate-500">Hazards:</span> <span className="font-medium">{hazards.length} identified</span></div>
                   <div><span className="text-slate-500">Risk:</span> <Badge className={getRiskBg(overallRisk)}>{overallRisk.toUpperCase()}</Badge></div>
+                  <div><span className="text-slate-500">Fit for Work:</span> <Badge className={fitForWork ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}>{fitForWork ? '✓ Confirmed' : '✗ Not Confirmed'}</Badge></div>
                 </div>
               </div>
 
