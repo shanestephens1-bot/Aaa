@@ -91,7 +91,7 @@ export default function EmployeeProfilePage() {
               <div className="w-10 h-10 bg-amber-500 rounded flex items-center justify-center">
                 <Shield className="w-6 h-6 text-slate-900" />
               </div>
-              <span className="font-heading text-xl font-bold tracking-tight">TITAN SAFETY</span>
+              <span className="font-heading text-xl font-bold tracking-tight">SAFE 5</span>
             </Link>
             <div className="flex items-center gap-4">
               <div className="hidden sm:block text-right">

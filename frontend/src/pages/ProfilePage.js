@@ -59,7 +59,7 @@ export default function ProfilePage() {
               <div className="w-10 h-10 bg-amber-500 rounded-sm flex items-center justify-center">
                 <Shield className="w-6 h-6 text-slate-900" />
               </div>
-              <span className="font-heading text-xl font-bold tracking-tight">TITAN SAFETY</span>
+              <span className="font-heading text-xl font-bold tracking-tight">SAFE 5</span>
             </Link>
             <Button variant="ghost" size="icon" onClick={handleLogout} className="text-slate-300 hover:text-white" data-testid="logout-button">
               <LogOut className="w-5 h-5" />

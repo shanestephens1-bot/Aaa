@@ -40,7 +40,7 @@ export default function Take5DetailPage() {
     <div className="min-h-screen bg-slate-100" data-testid="take5-detail-page">
       <header className="bg-slate-900 text-white shadow-lg">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/dashboard" className="flex items-center gap-3"><div className="w-10 h-10 bg-amber-500 rounded flex items-center justify-center"><Shield className="w-6 h-6 text-slate-900" /></div><span className="font-heading text-xl font-bold">TITAN SAFETY</span></Link>
+          <Link to="/dashboard" className="flex items-center gap-3"><div className="w-10 h-10 bg-amber-500 rounded flex items-center justify-center"><Shield className="w-6 h-6 text-slate-900" /></div><span className="font-heading text-xl font-bold">SAFE 5</span></Link>
           <Badge className="bg-slate-800"><ShiftIcon className="w-4 h-4 mr-1 inline" />{shiftLabel}</Badge>
         </div>
       </header>

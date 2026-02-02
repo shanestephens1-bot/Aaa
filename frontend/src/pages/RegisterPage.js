@@ -74,7 +74,7 @@ export default function RegisterPage() {
             <div className="w-12 h-12 bg-amber-500 rounded-sm flex items-center justify-center">
               <Shield className="w-7 h-7 text-slate-900" />
             </div>
-            <h1 className="font-heading text-4xl font-bold text-white tracking-tight">TITAN SAFETY</h1>
+            <h1 className="font-heading text-4xl font-bold text-white tracking-tight">SAFE 5</h1>
           </div>
           <p className="text-xl text-slate-300 max-w-md leading-relaxed">
             Join thousands of workers completing digital Take 5 safety assessments every day.
@@ -104,7 +104,7 @@ export default function RegisterPage() {
               <div className="w-10 h-10 bg-amber-500 rounded-sm flex items-center justify-center">
                 <Shield className="w-6 h-6 text-slate-900" />
               </div>
-              <span className="font-heading text-2xl font-bold text-slate-900">TITAN SAFETY</span>
+              <span className="font-heading text-2xl font-bold text-slate-900">SAFE 5</span>
             </div>
             <CardTitle className="font-heading text-3xl font-bold text-slate-900 uppercase tracking-tight">Create Account</CardTitle>
             <CardDescription className="text-slate-600">
