@@ -7,6 +7,8 @@ import DashboardPage from "./pages/DashboardPage";
 import NewTake5Page from "./pages/NewTake5Page";
 import Take5DetailPage from "./pages/Take5DetailPage";
 import WorkplacesPage from "./pages/WorkplacesPage";
+import SupervisorDashboard from "./pages/SupervisorDashboard";
+import ProfilePage from "./pages/ProfilePage";
 import "./App.css";
 
 const ProtectedRoute = ({ children }) => {
@@ -48,12 +50,24 @@ const PublicRoute = ({ children }) => {
   return children;
 };
 
+const RoleBasedRedirect = () => {
+  const { user } = useAuth();
+  if (user?.role === 'supervisor') {
+    return <Navigate to="/supervisor" replace />;
+  }
+  return <Navigate to="/dashboard" replace />;
+};
+
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={
+            <ProtectedRoute>
+              <RoleBasedRedirect />
+            </ProtectedRoute>
+          } />
           <Route path="/login" element={
             <PublicRoute>
               <LoginPage />
@@ -69,6 +83,11 @@ function App() {
               <DashboardPage />
             </ProtectedRoute>
           } />
+          <Route path="/supervisor" element={
+            <ProtectedRoute>
+              <SupervisorDashboard />
+            </ProtectedRoute>
+          } />
           <Route path="/take5/new" element={
             <ProtectedRoute>
               <NewTake5Page />
@@ -82,6 +101,11 @@ function App() {
           <Route path="/workplaces" element={
             <ProtectedRoute>
               <WorkplacesPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute>
+              <ProfilePage />
             </ProtectedRoute>
           } />
         </Routes>
